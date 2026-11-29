@@ -1,0 +1,156 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf7ea"><title>けんちゃん専用計算機</title><style>
+*{box-sizing:border-box}body{margin:0;color:#303345;background:#faf8ee;background-image:radial-gradient(#dcd7bf 1px,transparent 1px);background-size:16px 16px;font-family:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid #295bed;outline-offset:2px}header{height:62px;background:#fffdf5;border-bottom:2px solid #353747;display:flex;align-items:center;justify-content:space-between;padding:0 max(5%,calc((100vw - 920px)/2));font-weight:900}.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}.mini{background:#ffd458;border:2px solid;border-radius:5px;padding:1px 4px;font:bold 17px monospace;transform:rotate(-8deg)}#sound,dialog .close{background:#fffdf7;border:2px solid;border-radius:25px;padding:7px 13px;font-size:14px;font-weight:bold}main{max-width:960px;margin:auto;padding:0 20px 36px}.hero{display:flex;align-items:center;justify-content:space-between;min-height:150px;gap:14px}h1{font-size:clamp(26px,4vw,47px);letter-spacing:-.045em;margin:0;font-weight:1000}.hero p{margin:8px 0 0;font-weight:bold;color:#5d5e68}.friends{display:flex;align-items:center;gap:9px;margin-right:24px}.pal{position:relative;display:inline-grid;place-items:center;border:2.5px solid #303345;border-radius:13px;width:62px;height:69px;font:bold 42px 'Arial Rounded MT Bold',sans-serif;box-shadow:3px 4px #303345;transform:rotate(-11deg);background:#ffcf55}.pal:before{content:'• •';font:bold 14px sans-serif;position:absolute;top:1px}.pal:nth-child(2){transform:rotate(9deg) translateY(7px);background:#8cdcc6}.pal:nth-child(3){transform:rotate(-6deg);background:#bba8ee}.layout{display:grid;grid-template-columns:1.65fr 1fr;gap:26px}.machine,.panel{border:2.5px solid;border-radius:23px;box-shadow:5px 6px #303345}.machine{padding:18px;background:#ffd35d}.bar,.heading{display:flex;align-items:center;justify-content:space-between;font-weight:900}.bar{padding:0 3px 12px}.lamps{display:flex;gap:6px}.lamps i{background:#fff6d2;border:1.8px solid;border-radius:50%;width:10px;height:10px}.lamps i:first-child{background:#ee906f}.screen{border:2.5px solid;border-radius:14px;padding:11px 15px;background:#e0efce;box-shadow:inset 0 4px #c9dbb7;min-width:0}.expr{min-height:18px;color:#4a634c;text-align:right;overflow-wrap:anywhere;font-size:14px}.readout{text-align:right;font:700 clamp(36px,5vw,56px) ui-monospace,monospace;line-height:1.13;min-height:1.13em;overflow-wrap:anywhere;color:#283f38}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:16px}.key{height:54px;background:#fffdf4;font:800 27px ui-rounded,Arial,sans-serif;border:2px solid;border-radius:11px;box-shadow:0 3px #303345}.key:active,.card:active{transform:translateY(2px);box-shadow:none}.key.op{background:#a6dcca}.key.util{background:#ffe9a8;font-size:21px}.key.ac{background:#ffb59c}.key.eq{background:#9584d2;color:#202137}.panel{background:#fffdf7;padding:19px}.heading{font-size:20px;margin-bottom:16px;justify-content:flex-start;gap:8px}.cards{display:grid;gap:11px}.card{width:100%;text-align:left;display:flex;align-items:center;gap:14px;background:#f3edff;border:2px solid #373945;border-radius:13px;padding:12px;box-shadow:2px 3px #373945}.card:nth-child(2){background:#e4f4e9}.card:nth-child(3){background:#ffeedd}.card:nth-child(4){background:#e5f0ff}.tile{width:44px;height:44px;flex:none;display:grid;place-items:center;background:#c7b4ee;border:2px solid;border-radius:11px;font:900 23px Arial;transform:rotate(-5deg)}.card:nth-child(2) .tile{background:#8fd7bc}.card:nth-child(3) .tile{background:#ffbc85}.card:nth-child(4) .tile{background:#a8cbf5}.card strong,.card small{display:block}.card strong{font-size:17px}.card small{font-size:13px;margin-top:4px;color:#565964}.side{align-self:start}.hist{margin-top:17px;width:100%;background:#fffdf7;border:2px solid;border-radius:14px;padding:14px;font-weight:bold;box-shadow:2px 3px #303345}dialog{width:min(440px,92vw);max-height:80dvh;overflow:auto;color:inherit;background:#fffaf0;border:3px solid;border-radius:20px;box-shadow:5px 6px #303345;padding:20px}dialog::backdrop{background:#30334566}.close{float:right}h2{font-size:20px;margin:6px 0 20px}select,.action{font:inherit;padding:9px;border:2px solid;border-radius:10px;background:#ffd565}.answer{padding:14px;border-radius:12px;background:#e1efda;overflow-wrap:anywhere;font-size:20px;font-weight:800}.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}.grid9 span{background:#daf0e4;border-radius:7px;padding:10px 2px;text-align:center}.trail{position:fixed;pointer-events:none;color:#7451b9;font-size:26px;z-index:4;animation:fly .65s ease-out forwards}@keyframes fly{to{transform:translateY(-46px) rotate(25deg);opacity:0}}@media(max-width:700px){header{height:50px}.layout{grid-template-columns:1fr;gap:19px}.hero{min-height:90px}.hero p{font-size:13px}.friends{gap:4px;margin:0}.pal{width:26px;height:32px;font-size:19px;border-radius:7px;box-shadow:1px 2px}.pal:before{font-size:7px}.machine{padding:13px}main{padding:0 14px 26px}.keys{gap:8px}.key{height:48px}.cards{grid-template-columns:1fr 1fr}.card{gap:7px;padding:9px}.card strong{font-size:14px}.card small{font-size:12px}.tile{width:30px;height:32px;font-size:17px}.panel{padding:14px}.heading{margin-bottom:10px}.hero h1{font-size:clamp(22px,5.9vw,32px)}}@media(prefers-reduced-motion:reduce){.trail{display:none}}
+
+.machine{min-width:0}.screen{position:relative}.expr,.readout{max-height:6.8rem;overflow:auto}.readout{font-variant-numeric:tabular-nums}.digits{font-size:13px;color:#435b48;font-weight:bold}.advanced{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0 0}.scientific{background:#ded6fa;font-size:21px;height:45px}.sciencebar{margin-top:13px;display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:14px}.help{border:0;background:transparent;text-decoration:underline;font-size:14px}.answer,#content p{overflow-wrap:anywhere}.digits{padding-top:5px}.expr{font-variant-numeric:tabular-nums}
+.toolrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.toolrow.count{grid-template-columns:repeat(2,minmax(0,1fr))}.toolrow button{min-height:44px;background:#d9efea;border:2px solid;border-radius:9px;font-weight:bold;box-shadow:0 2px #303345}.count button{background:#e6def8}.toolrow button small{display:block;font-size:12px;font-weight:normal}.panel h3{font-size:14px;margin:15px 0 7px}.panel #memoryState{font-size:13px;overflow-wrap:anywhere}.guide{width:100%;padding:10px;border:2px solid;border-radius:10px;background:#ffe6a3;font-weight:bold}.instruction{border-top:1px solid #d8d3c5;padding:10px 0}.instruction summary{cursor:pointer;font-weight:bold;padding:3px}.instruction p{line-height:1.7;margin:8px}.instruction b{display:block;background:#e3eed6;padding:8px;border-radius:8px}dialog{overscroll-behavior:contain}
+</style><header><div class="brand"><span class="mini">▦</span>けんちゃんの数ラボ</div><button id="sound"></button></header><main><div class="hero"><div><h1>けんちゃん専用計算機</h1><p>大きな数も、ふしぎな式も。今日は何を計算する？</p></div><div class="friends" aria-hidden="true"><b class="pal">1</b><b class="pal">2</b><b class="pal">3</b></div></div><div class="layout"><section class="machine"><div class="bar"><span>▦　でんたく</span><span class="lamps"><i></i><i></i><i></i></span></div><div class="screen"><div class="expr" id="expr"></div><div class="readout" aria-live="polite" id="out">0</div><div class="digits" id="digits">1けた</div></div><div class="sciencebar">発展キー<button class="help" id="help">使い方</button></div><div class="advanced" id="advanced"></div><div class="keys" id="keys"></div></section><aside class="side"><section class="panel"><div class="heading">▦　計算ツール</div><div id="tools"></div><p id="memoryState" aria-live="polite">メモリーは空だよ</p><button id="guide" class="guide">▤　計算キーの使い方</button></section><button class="hist" id="historyBtn">◷　計算のりれき</button></aside></div></main><dialog id="dlg"><button class="close" id="closeBtn">とじる</button><h2 id="title"></h2><div id="content"></div></dialog><script>'use strict';
+const digitLimit = 10000;
+const rootPlaces = 40;
+const limitMessage = '答えは 10,000けたまで 表示できるよ';
+function bounded(s) {
+  if (s.replace(/[-.]/g, '').length > digitLimit) throw Error(limitMessage);
+  return s;
+}
+function power(base, exponent) {
+  if (!/^-?\d+(?:\.0*)?$/.test(exponent)) throw Error('指数には整数を入れてね');
+  const k = BigInt(exponent.split('.')[0]);
+  if (k < -40000n || k > 40000n) throw Error('指数は −40,000から40,000までだよ');
+  if (k === 0n && decimal(base)[0] === 0n) throw Error('0の0乗は この電卓では決めていないよ');
+  if (k < 0n) return calc('1', '÷', power(base, String(-k)));
+  let factor = base, answer = '1', remaining = k;
+  while (remaining) {
+    if (remaining % 2n) answer = calc(answer, '×', factor);
+    remaining /= 2n;
+    if (remaining) factor = calc(factor, '×', factor);
+  }
+  return answer;
+}
+function factorial(s) {
+  if (!/^\d+(?:\.0*)?$/.test(s)) throw Error('階乗には 0以上の整数を入れてね');
+  const n = BigInt(s.split('.')[0]);
+  if (n > 4000n) throw Error(limitMessage);
+  let answer = 1n;
+  for (let i = 2n; i <= n; i++) answer *= i;
+  return bounded(String(answer));
+}
+function squareRoot(s) {
+  const [x, p] = decimal(s);
+  if (x < 0n) throw Error('√の中には 0以上の数を入れてね');
+  if (!x) return '0';
+  const places = rootPlaces + Math.ceil(p / 2);
+  const scaled = x * 10n ** BigInt(2 * places - p);
+  let a = 1n << BigInt(Math.ceil(scaled.toString(2).length / 2));
+  while (true) {
+    const next = (a + scaled / a) / 2n;
+    if (next >= a) break;
+    a = next;
+  }
+  const root = scaled - a*a > a ? a+1n : a;
+  return bounded(format(root, places));
+}
+function counting(a, op, b) {
+  const whole = s => {
+    const [value, places] = decimal(s);
+    const scale = 10n ** BigInt(places);
+    if (value < 0n || value % scale) throw Error('0以上の整数を入れてね');
+    return value / scale;
+  };
+  const n = whole(a), r = whole(b);
+  if (op === 'GCD' || op === 'LCM') {
+    let x = n, y = r;
+    while (y) [x, y] = [y, x % y];
+    if (!n && !r && op === 'GCD') throw Error('どちらかに 1以上の数を入れてね');
+    return bounded(String(op === 'GCD' ? x : x ? n / x * r : 0n));
+  }
+  if (r > n) throw Error('えらぶ数は、全部の数までだよ');
+  const count = op === 'nCr' && n-r < r ? n-r : r;
+  if (count > 40000n) throw Error(limitMessage);
+  let total = 1n;
+  for (let i = 1n; i <= count; i++) {
+    total *= n - i + 1n;
+    if (op === 'nCr') total /= i;
+    if (i % 128n === 0n) bounded(String(total));
+  }
+  return bounded(String(total));
+}
+function trig(s, name) {
+  const angle = Number(calc(s, 'mod', '360'));
+  const a = (angle % 360 + 360) % 360;
+  if (name === 'tan' && (a === 90 || a === 270)) throw Error('この角度の tan は求められないよ');
+  if (a % 90 === 0) return String(({sin:[0,1,0,-1],cos:[1,0,-1,0],tan:[0,0,0,0]})[name][a/90]);
+  return String(Number(Math[name](a*Math.PI/180).toFixed(12))).includes('e')
+    ? Math[name](a*Math.PI/180).toFixed(12).replace(/0+$/,'').replace(/\.$/,'')
+    : String(Number(Math[name](a*Math.PI/180).toFixed(12)));
+}
+</script><script>'use strict';
+const $=id=>document.getElementById(id);
+function decimal(s){const [whole,frac='']=s.split('.');return [BigInt(whole+frac),frac.length]}
+function format(n,p){const s=(n<0n?-n:n).toString().padStart(p+1,'0');let d=p?(s.slice(0,-p)+'.'+s.slice(-p)).replace(/0+$/,'').replace(/\.$/,''):s;return (n<0n?'-':'')+d}
+function calc(a,op,b){if(op==='^')return power(a,b);if(countOps.includes(op))return counting(a,op,b);const [x,p]=decimal(a),[y,q]=decimal(b),ten=n=>10n**BigInt(n);let result;
+ if(op==='mod'){if(!y)throw Error('0では われないよ');const scale=Math.max(p,q);result=format((x*ten(scale-p))%(y*ten(scale-q)),scale)}
+ else if(op==='×')result=format(x*y,p+q);
+ else if(op==='÷'){if(y===0n)throw Error('0では われないよ');const num=x*ten(q+40),den=y*ten(p);let v=num/den;if((num%den<0n?-(num%den):num%den)*2n>=(den<0n?-den:den))v+=(num<0n)!==(den<0n)?-1n:1n;result=format(v,40)}
+ else{const scale=Math.max(p,q);result=format(x*ten(scale-p)+(op==='+'?1n:-1n)*y*ten(scale-q),scale)}
+ return bounded(result)}
+const countOps=['GCD','LCM','nCr','nPr'];
+let memory=null;
+const steps=['AC','±','⌫','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','00','.','='];
+let val='0',left=null,op=null,fresh=false,err=false,log=[],ctx,on=true;
+try{on=localStorage.sound!=='off';log=JSON.parse(localStorage.calcs||'[]')}catch{}
+function audioLabel(){$('sound').textContent=on?'♫ 音あり':'♫ 音なし';$('sound').setAttribute('aria-pressed',on)}
+function tone(note){if(!on)return;try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume().catch(()=>{});const osc=ctx.createOscillator(),g=ctx.createGain();osc.frequency.value=note;osc.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.055,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.15);osc.start();osc.stop(ctx.currentTime+.16)}catch{}}
+$('sound').onclick=()=>{on=!on;try{localStorage.sound=on?'on':'off'}catch{}audioLabel();tone(660)};audioLabel();
+function draw(){$('digits').textContent=val.replace(/\D/g,'').length.toLocaleString('ja-JP')+'けた'+(val.includes('.')?'（小数部をふくむ）':'');const [w,f]=val.split('.');$('out').textContent=w.replace(/\d+/g,d=>{const first=d.length%3||3;return [d.slice(0,first),...(d.slice(first).match(/.{3}/g)||[])].join(',')})+(f===undefined?'':'.'+f);$('out').style.fontSize=val.length>16?'21px':val.length>9?'30px':''}
+function reset(){val='0';op=left=null;fresh=err=false;$('expr').textContent=''}
+function record(expr){log.unshift(expr);log=log.slice(0,20);try{localStorage.calcs=JSON.stringify(log)}catch{}}
+function solve(){const expr=left+' '+op+' '+val;val=calc(left,op,val);$('expr').textContent=expr+' =';record(expr+' = '+val);op=left=null;fresh=true}
+function press(k){tone(/^\d/.test(k)?[262,294,330,349,392,440,494,523,587,659][Number(k)%10]:k==='='?784:440);
+try{if(err)reset();if(k==='AC')reset();else if(['M+','M−','MR','MC'].includes(k)){if(k==='MC')memory=null;else if(k==='MR'){val=memory??'0';fresh=!op}else memory=calc(memory??'0',k==='M+'?'+':'−',val);$('memoryState').textContent=memory===null?'メモリーは空だよ':'メモリー：'+(memory.length>28?memory.slice(0,25)+'…':memory)}else if(k==='π'){val='3.1415926535897932384626433832795028841972';fresh=!op;if(!op)$('expr').textContent='π ≈'}else if(['÷','×','−','+','^','mod',...countOps].includes(k)){if(op&&!fresh)solve();op=k;left=val;fresh=true;$('expr').textContent=val+' '+k}
+else if(science[k]){const old=val;val=science[k](val);const label=k==='n!'?old+'!':k+' ('+old+')';$('expr').textContent=label+' =';record(label+' = '+val);fresh=!op}
+else if(k==='='){if(op)solve()}
+else if(k==='±'){if(!/^0(?:\.0*)?$/.test(val))val=val.startsWith('-')?val.slice(1):'-'+val;fresh=false}
+else{if(fresh){val='0';fresh=false;if(!op)$('expr').textContent=''}if(k==='⌫')val=val.slice(0,-1).replace(/^-$|^$/,'0');else if(k==='.'){if(!val.includes('.'))val+='.'}else if(val.replace(/\D/g,'').length+k.length<=digitLimit)val=(val+k).replace(/^0+(?=\d)/,'');else $('expr').textContent='入力は10,000けたまでだよ'}}
+catch(e){reset();err=true;$('expr').textContent=e.message}draw()}
+const science={'%':x=>{const [v,p]=decimal(x);return bounded(format(v,p+2))},sin:x=>trig(x,'sin'),cos:x=>trig(x,'cos'),tan:x=>trig(x,'tan'),'√':squareRoot,'n!':factorial,'x²':x=>power(x,'2'),'x³':x=>power(x,'3'),'1/x':x=>calc('1','÷',x),'|x|':x=>x.replace('-','')};
+for(const [key,label] of [['√','ルート'],['n!','階乗'],['^','べき乗'],['mod','あまり'],['x²','2乗'],['x³','3乗'],['1/x','逆数'],['|x|','絶対値']]){
+ const button=document.createElement('button');button.className='key scientific';button.textContent=key==='^'?'xʸ':key;button.title=label;button.ariaLabel=label;button.onclick=()=>press(key);$('advanced').append(button);
+}
+for(const k of steps){const btn=document.createElement('button');btn.textContent=k;btn.className='key '+(k==='AC'?'ac util':k==='='?'eq':['÷','×','−','+'].includes(k)?'op':['⌫','±'].includes(k)?'util':'');if(k==='⌫')btn.ariaLabel='一文字けす';btn.onclick=()=>{press(k);if(k==='='){const r=btn.getBoundingClientRect(),s=document.createElement('b');s.className='trail';s.textContent='✦';s.style.left=r.left+r.width/2+'px';s.style.top=r.top+'px';document.body.append(s);setTimeout(()=>s.remove(),700)}};$('keys').append(btn)}
+function para(t,cls){const p=document.createElement('p');p.textContent=t;if(cls)p.className=cls;return p}
+$('historyBtn').onclick=()=>{$('title').textContent='計算のりれき';$('content').replaceChildren(...(log.length?log:['まだ計算していないよ。']).map(t=>para(t,'answer')));$('dlg').showModal()};
+$('closeBtn').onclick=()=>$('dlg').close();document.onkeydown=e=>{if($('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=({'*':'×','/':'÷','-':'−',Enter:'=',Escape:'AC',Backspace:'⌫'})[e.key]||e.key;if(steps.includes(k)){e.preventDefault();press(k)}};
+const sections=[
+ ['えらぶ・ならべる・整数', [['nCr','えらび方'],['nPr','ならべ方'],['GCD','最大公約数'],['LCM','最小公倍数']]],
+ ['割合・円・角度（度）',[['%','割合'],['π','円周率'],['sin','サイン'],['cos','コサイン'],['tan','タンジェント']]],
+ ['数をおぼえる',[['M+','足す'],['M−','引く'],['MR','呼び出す'],['MC','消す']]]
+];
+for(const [title,items] of sections){
+ const h=document.createElement('h3');h.textContent=title;
+ const row=document.createElement('div');row.className='toolrow'+(items[0][0]==='nCr'?' count':'');
+ for(const [key,label] of items){const b=document.createElement('button');b.append(key);const sub=document.createElement('small');sub.textContent=label;b.append(sub);b.onclick=()=>press(key);row.append(b)}
+ $('tools').append(h,row);
+}
+const lessons=[
+ ['まずは計算してみよう','数字と記号を左から順におそう。17個のあめを3人に5個ずつあげると、残りはいくつかな？ この電卓は、おした順に計算するよ。','3 × 5 ＝ 15。つぎに 17 − 15 ＝ 2'],
+ ['まちがえたとき・小数・マイナス','⌫ はさいごの1文字を消すよ。AC は計算をはじめからやり直すよ。「.」は小数の点。「±」でプラスとマイナスを入れかえられるよ。','1 → . → 5 → ± で −1.5'],
+ ['√　同じ数を2回かけたら？','同じ数を2回かけて81になるのは9だね。√（ルート）は、こうやって元の数をさがすキーだよ。','81 → √ で 9'],
+ ['n!　階乗（かいじょう）','5人が一列にならぶとき、先頭は5人から、次は残り4人からえらべるね。最後までかけると、ならび方が何通りあるかわかるよ。','5 → n! で 120（5×4×3×2×1）'],
+ ['x²・x³・xʸ　同じ数を何回もかける','x² は同じ数を2回、x³ は3回かけるよ。回数を自分で決めるときは xʸ を使おう。','3 → x² で 9。3 → x³ で 27。2 → xʸ → 5 → ＝ で 32'],
+ ['mod　わり算のあまり','17個のあめを5個ずつふくろに入れると、3ふくろできて2個残るね。mod は残った数を教えてくれるよ。','17 → mod → 5 → ＝ で 2'],
+ ['1/x・|x|　逆数と絶対値','1/x は1をその数でわるよ。|x| は数直線で0からどれだけはなれているかを表すよ。','4 → 1/x で 0.25。7 → ± → |x| で 7'],
+ ['nCr と nPr　えらび方・ならべ方','5人から2人のチームを作るなら、あき・ゆき と ゆき・あき は同じチーム。nCr を使うよ。1位と2位を決めるなら、順番がちがうので nPr を使うよ。','5 → nCr → 2 → ＝ で 10通り。5 → nPr → 2 → ＝ で 20通り'],
+ ['GCD　同じ数ずつ分ける','赤い玉12個と青い玉18個を、どのふくろにも赤が同じ数、青も同じ数になるように全部分けるよ。いちばん多くて何ふくろ作れるかな？','12 → GCD → 18 → ＝ で 6ふくろ（赤2個・青3個ずつ）'],
+ ['LCM　次にそろうのはいつ？','今いっしょに鳴った2つのベル。片方は4秒ごと、もう片方は6秒ごとに鳴るよ。次にいっしょに鳴るまでの時間を計算できるよ。','4 → LCM → 6 → ＝ で 12秒'],
+ ['%　100個のうちいくつ？','25% は100個のうち25個ぶん。だから25%は4分の1だよ。200円の25%を計算してみよう。','200 → × → 25 → % → ＝ で 50円'],
+ ['π　丸のまわりの長さ','丸のまん中を横切る長さが直径（ちょっけい）。直径に π（パイ）をかけると、丸のまわりの長さになるよ。','10 → × → π → ＝ で 約31.4。直径10cmなら、まわりは約31.4cm'],
+ ['sin・cos・tan　角度から長さへ','坂を10mのぼるとするよ。地面となす角度を sin に入れて10をかけると、上がった高さがわかるよ。cos なら横に進んだ長さ。tan は横に1進んだときに上がる高さだよ。','30 → sin → × → 10 → ＝ で 5m。60 → cos で 0.5。45 → tan で 1'],
+ ['M+・M−・MR・MC　数のメモ帳','M+ で表示中の数をメモに足し、M− で引くよ。電卓を AC で消してもメモは残るよ。MR で取り出し、MC で空にできるよ。','MC → AC → 8 → M+ → AC → 5 → M+ → MR で 13'],
+ ['とても長い答えを見る','最大10,000けた。表示の中を指で上下に動かすと、答えの続きが読めるよ。わり算やルート、円や角度の計算は、ずっと続く小数を途中で丸めることがあるよ。','1000 → n! で 2,568けた！']
+];
+function showGuide(){
+ $('title').textContent='計算キーの使い方';const content=$('content');content.replaceChildren();
+ lessons.forEach(([name,story,example],i)=>{const details=document.createElement('details');details.className='instruction';details.open=i===0;const label=document.createElement('summary');label.textContent=name;const keys=document.createElement('b');keys.textContent=example;details.append(label,para(story),keys);content.append(details)});
+ $('dlg').showModal();$('dlg').scrollTop=0;
+}
+$('help').onclick=$('guide').onclick=showGuide;
+</script></html>
