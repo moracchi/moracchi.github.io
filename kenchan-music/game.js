@@ -1,27 +1,95 @@
 'use strict';
-const defaults={music:85,sound:30,speed:100,offset:0,level:0};
-let records={},prefs={...defaults};
+const defaults={music:85,sound:30,speed:100,offset:0,level:0,song:0};
+let records={},prefs={...defaults},boards={},persistent=true;
 try{
   let saved=JSON.parse(localStorage.getItem('kenmusic2')||'{}');
   Object.assign(prefs,saved.prefs);records=saved.records||{};
-}catch{}
-function save(){try{localStorage.setItem('kenmusic2',JSON.stringify({prefs,records}))}catch{}}
+}catch{persistent=false}
+if(!songs[prefs.song])prefs.song=0;
+if(!levels[prefs.level])prefs.level=0;
+function save(){try{localStorage.setItem('kenmusic2',JSON.stringify({prefs,records}))}catch{persistent=false}}
+function boardKey(id,l){return 'kenmusic.top10.'+songs[id].id+'.'+l}
+function saveBoard(key,rows){
+ boards[key]=rows;
+ try{localStorage.setItem(key,JSON.stringify(rows))}catch{persistent=false}
+}
+function getBoard(id,l){
+ const key=boardKey(id,l);
+ if(boards[key])return boards[key];
+ let rows=[];
+ try{
+   const stored=JSON.parse(localStorage.getItem(key)||'[]');
+   if(Array.isArray(stored))rows=stored.filter(v=>Number.isInteger(v?.score)&&v.score>=0&&v.score<=1000000);
+ }catch{persistent=false}
+ // Older versions only recorded a personal best for the original track.
+ if(id===0&&Number.isInteger(records[l])&&records[l]>0&&!rows.some(v=>v.score>=records[l])){
+   rows.unshift({score:records[l],combo:null,date:null});saveBoard(key,rows.slice(0,10))
+ }
+ return boards[key]=rows.slice(0,10)
+}
+function rankAt(rows,index){return rows.findIndex(r=>r.score===rows[index].score)+1}
+let latest=null,boardLevel=0,boardOrigin='home';
+function renderBoard(){
+ const songId=Number($('rankSong').value),rows=getBoard(songId,boardLevel);
+ document.querySelectorAll('[data-board]').forEach((b,k)=>b.setAttribute('aria-pressed',boardLevel===k));
+ const body=$('scoreRows');body.replaceChildren();
+ for(let i=0;i<rows.length;i++){
+   const item=rows[i],rank=rankAt(rows,i),row=body.insertRow();
+   row.dataset.rank=rank;
+   const current=boardOrigin==='result'&&item===latest;
+   if(current)row.className='here';
+   const d=item.date?new Date(item.date):null;
+   const date=d?(d.getMonth()+1)+'/'+d.getDate():'以前';
+   for(const value of [rank+'位',pad(item.score),item.combo??'—',current?'今回':date])row.insertCell().textContent=value;
+ }
+ $('emptyBoard').hidden=rows.length>0;
+ $('storageNote').textContent=persistent?'このブラウザの上位10件を表示。オートプレイは対象外です。':'このページを閉じると新しい記録は消えます。';
+}
+function showScores(){
+ boardOrigin=state;boardLevel=prefs.level;$('rankSong').value=prefs.song;
+ renderBoard();dialog('leaderboard')
+}
+function closePanel(){
+ if(modal==='leaderboard'&&boardOrigin==='result')dialog('result');
+ else dialog(null)
+}
+$('showScores').onclick=$('afterScores').onclick=showScores;
+$('boardBack').onclick=closePanel;
+$('rankSong').onchange=renderBoard;
+document.querySelectorAll('[data-board]').forEach((b,k)=>b.onclick=()=>{boardLevel=k;renderBoard()});
+window.addEventListener('storage',e=>{
+ if(!e.key||e.key.startsWith('kenmusic.top10.')){
+   boards={};if(state==='home')refreshBest();if(modal==='leaderboard')renderBoard()
+ }
+});
 const pad=n=>String(n).padStart(6,'0').replace(/\B(?=(\d{3})+(?!\d))/g,',');
+function refreshBest(){
+ const first=getBoard(prefs.song,prefs.level)[0];
+ $('best').textContent=pad(first?.score||0);
+ $('showScores').setAttribute('aria-label','ランキングを見る　'+song.title+'　'+levels[prefs.level]+'　'+(first?'1位 '+first.score+'点':'記録なし'))
+}
 function level(l){
  prefs.level=l;
  document.querySelectorAll('[data-level]').forEach((b,k)=>b.setAttribute('aria-pressed',l===k));
- $('best').textContent=pad(records[l]||0);save()
+ refreshBest();save()
 }
+function selectSong(id){
+ prefs.song=id;song=songs[id];
+ document.querySelectorAll('[data-song]').forEach((b,k)=>b.setAttribute('aria-pressed',id===k));
+ refreshBest();save()
+}
+document.querySelectorAll('[data-song]').forEach((b,k)=>b.onclick=()=>selectSong(k));
 document.querySelectorAll('[data-level]').forEach((b,k)=>b.onclick=()=>level(k));
+selectSong(prefs.song);
 level(prefs.level);
 document.querySelectorAll('.wave').forEach(el=>[4,9,16,8,20,29,14,22,10,5].forEach((h,k)=>{
  let b=document.createElement('b');b.style.height=h/20+'em';b.style.animationDelay=(-.6*k)+'s';el.append(b)
 }));
-const titles={prefs:'設定',tutorial:'遊び方',paused:'一時停止',result:'リザルト',error:'お知らせ'};
+const titles={prefs:'設定',tutorial:'遊び方',paused:'一時停止',result:'リザルト',leaderboard:'ランキング',error:'お知らせ'};
 let modal=null,focusBack;
 function dialog(id){
  if(id&&!modal)focusBack=document.activeElement;
- const closeable=id==='prefs'||id==='tutorial';
+ const closeable=id==='prefs'||id==='tutorial'||id==='leaderboard';
  $('shade').hidden=!id;
  $('dismiss').hidden=!closeable;
  if(id){
@@ -44,12 +112,12 @@ function refreshSettings(){
  }
 }
 for(const k of ['sound','music','speed','offset'])$(k).oninput=()=>{prefs[k]=Number($(k).value);refreshSettings();save()};
-$('reset').onclick=()=>{prefs={...defaults,level:prefs.level};refreshSettings();save()};
+$('reset').onclick=()=>{prefs={...defaults,level:prefs.level,song:prefs.song};refreshSettings();save()};
 $('settings').onclick=()=>{refreshSettings();dialog('prefs')};
 $('how').onclick=()=>dialog('tutorial');
-$('dismiss').onclick=$('gotit').onclick=()=>dialog(null);
-$('shade').onclick=e=>{if(e.target===$('shade')&&!$('dismiss').hidden)dialog(null)};
-let ac,source,trackGain,audioBuffer,loadTask;
+$('dismiss').onclick=$('gotit').onclick=closePanel;
+$('shade').onclick=e=>{if(e.target===$('shade')&&!$('dismiss').hidden)closePanel()};
+let ac,source,trackGain,audioBuffer,loadTask,loadedId;
 let state='home',watch=false,chart=[],counts,combo,peak,cursor,points,units,travel,version=0;
 let pausedAt=0,startClock=0,resumeClock=0,hold=false,finale=0;
 const before=2.1,keys='dfjk';
@@ -63,13 +131,13 @@ function unlock(){
  const silent=ac.createBufferSource();silent.buffer=ac.createBuffer(1,1,ac.sampleRate);silent.connect(ac.destination);silent.start();
  return ready
 }
-async function decode(){
+async function decode(track){
  let data;
- if(window.songBase64){
-    const str=atob(window.songBase64);
+ if(window.songData?.[track.id]){
+    const str=atob(window.songData[track.id]);
     const b=new Uint8Array(str.length);for(let i=0;i<str.length;i++)b[i]=str.charCodeAt(i);data=b.buffer;
  }else{
-   const response=await fetch('./music.mp3');
+   const response=await fetch('./'+track.file);
    if(!response.ok)throw new Error('audio '+response.status);
    data=await response.arrayBuffer();
  }
@@ -109,6 +177,7 @@ async function begin(auto){
  chart=buildChart(prefs.level);
  travel=[1.88,1.58,1.36][prefs.level]*100/prefs.speed;
  $('scoreLabel').textContent=watch?'AUTO PLAY':'SCORE';
+ $('playingTitle').textContent=song.title;
  $('difficulty').textContent=levels[prefs.level];
  $('points').textContent=pad(0);$('progress').style.transform='scaleX(0)';
  $('home').hidden=true;$('game').hidden=false;$('guide').hidden=true;
@@ -116,7 +185,11 @@ async function begin(auto){
  showCount('曲を準備中…',true);
  size();skyFrame(-before,true);renderStage(-before,[],0,travel,0,watch);
  try{
-    const ready=unlock();loadTask=loadTask||decode();
+    const ready=unlock();
+    if(loadedId!==song.id){
+      loadedId=song.id;loadTask=null;audioBuffer=null;
+    }
+    loadTask=loadTask||decode(song);
     const [,buf]=await Promise.all([ready,loadTask]);
     if(version!==request)return;
     audioBuffer=buf;startMusic(-before,0);$('pause').disabled=false;
@@ -127,7 +200,7 @@ function pauseGame(){
  if(state!=='active')return;
  pausedAt=hold&&ac.currentTime<resumeClock?pausedAt:ac.currentTime-startClock;
  state='paused';stopMusic();pointerLanes.clear();down.fill(0);
- $('status').textContent='ぶりぶりマッチョ２　'+(watch?'オートプレイ':levels[prefs.level]);
+ $('status').textContent=song.title+'　'+(watch?'オートプレイ':levels[prefs.level]);
  dialog('paused');
 }
 async function resumeGame(){
@@ -145,9 +218,17 @@ function goHome(){
 }
 function finish(){
  state='result';stopMusic();pointerLanes.clear();down.fill(0);
- const best=records[prefs.level]||0;
- if(!watch&&points>best){records[prefs.level]=points;save()}
- $('resultTitle').textContent='ぶりぶりマッチョ２　／　'+levels[prefs.level];
+ const rows=getBoard(prefs.song,prefs.level),best=rows[0]?.score||0;
+ latest=null;let rank=0;
+ if(!watch){
+   latest={score:points,combo:peak,date:Date.now()};
+   const top=[latest,...rows].sort((a,b)=>b.score-a.score).slice(0,10);
+   if(top.includes(latest))rank=rankAt(top,top.indexOf(latest));
+   saveBoard(boardKey(prefs.song,prefs.level),top);
+   if(prefs.song===0){records[prefs.level]=top[0].score;save()}
+ }
+ $('place').textContent=watch?'ランキングを見る':(rank?'今回 '+rank+'位　':'今回は圏外　')+'ランキングを見る';
+ $('resultTitle').textContent=song.title+'　／　'+levels[prefs.level];
  $('rank').textContent=watch?'♪':points>=950000?'S':points>=850000?'A':points>=700000?'B':points>=500000?'C':'D';
  $('total').textContent=pad(points);
  $('badge').textContent=watch?'オートプレイ・記録対象外':[counts[0]===chart.length?'ALL PERFECT':!counts[3]?'FULL COMBO':'',points>best?'ベストスコア更新！':''].filter(Boolean).join('　');
@@ -216,7 +297,7 @@ window.addEventListener('keydown',e=>{
  if((e.code==='Space'||e.key==='Escape')&&(state==='paused'||state==='active')){
    e.preventDefault();state==='active'?pauseGame():resumeGame();return
  }
- if(modal){if(e.key==='Escape'&&!$('dismiss').hidden)dialog(null);return}
+ if(modal){if(e.key==='Escape'&&!$('dismiss').hidden)closePanel();return}
  if(state==='active'&&!watch&&keys.includes(e.key.toLowerCase())){
    const k=keys.indexOf(e.key.toLowerCase());down[k]=1;hit(k,e.timeStamp)
  }
@@ -241,7 +322,7 @@ function frame(ms){
  if(!$('guide').hidden)$('guide').textContent=watch?'オートプレイ':'光がリングに重なったらタップ！';
  if(!hold){
    resolve(t);
-   if(cursor===chart.length&&finale<3&&t>=205.28+1.16*finale){
+   if(cursor===chart.length&&finale<3&&t>=chart[chart.length-1].time+.05+1.16*finale){
      celebration(t,true);finale++
    }
  }

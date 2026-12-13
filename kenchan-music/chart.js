@@ -1,6 +1,10 @@
 'use strict';
 // Eighth-note positions within a bar. The first pickup is on beat two.
-const BPM=114, BEAT=60/BPM, ZERO=.307-BEAT;
+const songs=[
+ {id:'macho',title:'ぶりぶりマッチョ２',file:'music.mp3',beat:60/114,zero:.307-60/114,bright:[[46,63],[92,138],[168,206]]},
+ {id:'chess',title:'CHESS TYPE BEAT (Slowed)',file:'chess.mp3',beat:.53235,zero:.196,bright:[[19.34,36.38],[53.42,70.49],[87.5,121.6]]}
+];
+let song=songs[0];
 const levels=['かんたん','ふつう','むずかしい'];
 const sections=[
 // bar, beginner, standard, expert, repeating melody (left to right, lanes 1-4)
@@ -25,6 +29,8 @@ const sections=[
 [94, '026 02', '0246 02', '0246 012', '1234 32']
 ];
 function buildChart(lvl){
+  if(song.id==='chess')return chessChart(lvl);
+  const {zero:ZERO,beat:BEAT}=songs[0];
   let notes=[],phase=-1,idx=0;
   for(let bar=0;bar<96;bar++){
     if(sections[phase+1]?.[0]===bar){phase++;idx=0}
@@ -45,5 +51,43 @@ function buildChart(lvl){
     notes.push({time:t,lane:[2,1,0,2,3,1][i]});
   }
   return notes;
+}
+
+// Sixteenth-note offsets in hexadecimal. The piano break uses a different
+// syncopation from the main riff. Bar 0 begins after four introductory kicks.
+const chessParts=[
+ [-1,'08','048c','048c','1234'],
+ [0,'08 06a 08 06a','06ae 048c 036a 06ae','0368ae 0368ace 0368ae 0368ace','1324 1323 4213 4212'],
+ [8,'06a 08 06a 048','036ae 06ae 036ae 048ce','0368ace 0368ae 0368ace 0368be','2431 2432 3142 3143'],
+ [12,'048 06a 048 06a','06ae 036ae 048c 06ae','0268ace 0368ace 0268ace 0368be','1432 1342 4123 4213'],
+ [16,'08','048c','0258ad','1234'],
+ [17,'06a 08 06a 08','036a 06ae 048c 06ae','036ae 0368ae 0368be 0368ace','2314 3214 3241 2341'],
+ [24,'06a 048 06a 08','06ae 036ae 06ae 048ce','0368ace 0368ae 0368ace 0368be','1423 1324 4132 4231'],
+ [32,'2a 2a 2a 2a','25ad 27ae 25ad 27a','25adf 257ae 25adf 257a','1243 2134 4312 3421'],
+ [38,'2a','25ad','258ad','4132'],
+ [39,'08','048','048c','4123'],
+ [40,'048 06a 08 06a','06ae 048ce 036ae 06ae','0368ae 0368ace 0368ae 0368ace','1324 1323 4213 4212'],
+ [48,'06a 048 06a 048','036ae 06ae 036ae 048ce','0368ace 0368ae 0368ace 0368be','2431 2432 3142 3143'],
+ [52,'048 06a 048 06a','06ae 036ae 048ce 06ae','0268ace 0368ace 0268ace 0368be','1432 1342 4123 4213'],
+ [56,'08 08 08 08','048c 08c 048c 08c','0368ac 048ac 0368ac 048ac','1324 3142'],
+ [60,'0 0 0','08 08 08','048c 048c 048','3241']
+];
+function chessChart(lvl){
+ const chart=[];let k=-1,idx=0;
+ for(let bar=-1;bar<=62;bar++){
+   if(chessParts[k+1]?.[0]===bar){k++;idx=0}
+   const part=chessParts[k],pattern=part[lvl+1].split(' '),path=part[4].replaceAll(' ','');
+   const start=bar<0?.196:bar<40?2.324+bar*2.1294:87.500+(bar-40)*2.1294;
+   for(let s of pattern[(bar-part[0])%pattern.length]){
+      const time=start+parseInt(s,16)*.1330875;
+      const prev=chart[chart.length-1];
+      let lane=Number(path[idx++%path.length])-1;
+      if(prev&&prev.lane===lane)lane=3-lane;
+      if(prev&&time-prev.time<.33&&Math.floor(lane/2)===Math.floor(prev.lane/2))lane^=2;
+      chart.push({time,lane});
+   }
+ }
+ chart.push({time:136.495,lane:1});
+ return chart;
 }
 

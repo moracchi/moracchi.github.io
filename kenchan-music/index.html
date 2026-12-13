@@ -7,12 +7,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>けんちゃんミュージック</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <link rel="preload" href="hero.png" as="image">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
+<symbol id="notes" viewBox="0 0 24 24"><path d="M8.5 17.5V6L21 3.2V15M8.5 9.4 21 6.6"/><ellipse cx="5.5" cy="18" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3" ry="2.4" fill="currentColor"/></symbol>
+<symbol id="knight" viewBox="0 0 24 24"><path d="M4.2 20.7h16M6.5 17.5c.2-2.2 1.7-3.6 3.8-5.2L12 10l-4.1 1.6-1.9 1-2.1-2 5-6.2L9.1 2l3.6 1.5C19 4 20 11 18.9 17.5z" fill="currentColor" fill-opacity=".17"/><path d="M10 6.9h.3"/></symbol>
 <symbol id="cup" viewBox="0 0 24 24"><path d="M6.5 4h11v5.5a5.5 5.5 0 0 1-11 0Zm0 2H3c0 4 1.8 6.3 4.5 6.3M17.5 6H21c0 4-1.8 6.3-4.5 6.3M12 15v5m-5 0h10"/></symbol>
 <symbol id="help" viewBox="0 0 24 24"><path d="M7.8 8.2c.4-5.5 9-5.3 8.5-.1-.4 3.7-4.3 2.6-4.3 6M12 18.9v.1" stroke-width="2.6"/></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="m9.5 3 .6-1h3.8l.8 2.4 1.9.9 2.5-.9 2.2 3.3-1.6 2.4.2 2 1.9 2-1.4 3.6-2.8.1-1.5 1.2-.4 2.4-3.9.6-1.4-2.2-2-.6-2.4 1.1-2.7-2.9 1.3-2.7-.4-1.8-2.2-1.7.8-3.8 2.8-.5 1.3-1.4.1-2.2Z"/></symbol>
@@ -27,7 +29,7 @@
  <canvas id="space" aria-hidden="true"></canvas>
  <section id="home">
   <header class="topbar">
-   <div class="best"><svg><use href="#cup"/></svg><div><span>ベストスコア</span><strong id="best">000,000</strong></div></div>
+   <button class="best" id="showScores" aria-label="ランキングを見る"><svg><use href="#cup"/></svg><span class="bestText"><span>ランキング</span><strong id="best">000,000</strong></span></button>
    <div class="actions"><button class="round" id="how" aria-label="遊び方"><svg><use href="#help"/></svg></button><button class="round" id="settings" aria-label="設定"><svg><use href="#gear"/></svg></button></div>
   </header>
   <div id="hero" aria-hidden="true"><div class="wing"></div><div class="art"></div><div class="wing"></div></div>
@@ -55,8 +57,11 @@
      <use href="#star" x="772" y="64" width="42" height="51" color="#ffa1e4"/><use href="#star" x="798" y="49" width="17" height="17" color="#fff"/>
     </svg>
    </h1>
-   <div class="song"><i class="wave"></i><span>ぶりぶりマッチョ２</span><small>3:30</small><i class="wave"></i></div>
    <div class="controls">
+    <div class="songs" role="group" aria-label="曲を選ぶ">
+     <button data-song="0" aria-pressed="true"><svg><use href="#notes"/></svg><span>ぶりぶりマッチョ２</span><i class="wave"></i><small>3:30</small><i class="check"></i></button>
+     <button data-song="1" aria-pressed="false"><svg><use href="#knight"/></svg><span>CHESS TYPE BEAT <em>(Slowed)</em></span><i class="wave"></i><small>2:22</small><i class="check"></i></button>
+    </div>
     <div class="levels" role="group" aria-label="難易度">
      <button data-level="0" aria-pressed="true"><i class="bars"><b></b><b></b><b></b></i>かんたん</button>
      <button data-level="1" aria-pressed="false"><i class="bars"><b></b><b></b><b></b></i>ふつう</button>
@@ -72,7 +77,7 @@
   <div class="hud">
    <div class="hudRow">
     <div class="score"><span id="scoreLabel">SCORE</span><strong id="points">000,000</strong></div>
-    <div class="track"><b>ぶりぶりマッチョ２</b><span id="difficulty"></span></div>
+    <div class="track"><b id="playingTitle">ぶりぶりマッチョ２</b><span id="difficulty"></span></div>
     <button class="round" id="pause" aria-label="一時停止"><svg><use href="#stop"/></svg></button>
    </div>
    <div class="progress"><i id="progress"></i></div>
@@ -84,11 +89,21 @@
   <section class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
    <button class="round" id="dismiss" aria-label="閉じる"><svg><use href="#close"/></svg></button>
    <h2 id="dlgTitle"></h2>
+   <div id="leaderboard" hidden>
+    <div class="boardSong"><label for="rankSong">曲</label><select id="rankSong" aria-label="ランキングの曲"><option value="0">ぶりぶりマッチョ２</option><option value="1">CHESS TYPE BEAT (Slowed)</option></select></div>
+    <div class="levels boardLevels" role="group" aria-label="ランキングの難易度">
+     <button data-board="0">かんたん</button><button data-board="1">ふつう</button><button data-board="2">むずかしい</button>
+    </div>
+    <table aria-label="スコア上位10件"><thead><tr><th>順位</th><th>スコア</th><th>最大コンボ</th><th>日付</th></tr></thead><tbody id="scoreRows"></tbody></table>
+    <div id="emptyBoard" hidden><svg><use href="#cup"/></svg>まだ記録がありません</div>
+    <p id="storageNote" class="note"></p>
+    <button id="boardBack" class="secondary">戻る</button>
+   </div>
    <div id="tutorial" hidden>
     <div class="demo"><i></i><b>タップ！</b></div>
-    <p>光の玉が下のリングと重なったら、同じ色のリングをタップ！</p>
+    <p>曲と難易度を選んでスタート。光の玉が下のリングと重なったら、同じ色のリングをタップ！</p>
     <div class="key"><b>PERFECT</b><b>GREAT</b><b>GOOD</b></div>
-    <p>タイミングがぴったりだと高得点。連続で当てるとコンボが増えるよ。</p>
+    <p>タイミングがぴったりだと高得点。曲を最後まで遊ぶと、曲と難易度ごとに上位10件がランキングに残るよ。</p>
     <p class="note">パソコンでは左から D・F・J・K キー。スペースキーで一時停止できます。</p>
     <button class="primary" id="gotit">わかった！</button>
    </div>
@@ -110,6 +125,7 @@
     <div id="resultTitle"></div>
     <div id="rank"></div>
     <div id="total"></div><div id="badge"></div>
+    <button id="afterScores" class="boardLink"><svg><use href="#cup"/></svg><span id="place">ランキングを見る</span></button>
     <div class="stats"><div><b>PERFECT</b><span></span></div><div><b>GREAT</b><span></span></div><div><b>GOOD</b><span></span></div><div><b>MISS</b><span></span></div><div><b>最大コンボ</b><span></span></div></div>
     <button class="primary" id="replay"><svg><use href="#again"/></svg>もう一度</button>
     <button class="plain homeButton">タイトルに戻る</button>
@@ -118,6 +134,6 @@
   </section>
  </div>
 </main>
-<script src="chart.js"></script><script src="stage.js"></script><script src="game.js"></script>
+<script src="chart.js?v=2"></script><script src="stage.js?v=2"></script><script src="game.js?v=2"></script>
 </body>
 </html>

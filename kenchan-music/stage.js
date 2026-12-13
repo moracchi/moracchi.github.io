@@ -75,7 +75,7 @@ function skyFrame(t,playing){
  }
  if(!playing)return;
  // The bands along the edges follow each beat and change hue at the chorus.
- const phase=(t>46&&t<63)||(t>92&&t<138)||t>168?1:0;
+ const phase=song.bright.some(([from,to])=>t>from&&t<to);
  for(let side of [-1,1]){
    const hue=side===1?2:phase?1:0;
    halo(c,W/2+side*laneWidth*1.86,hitY,laneWidth*4,H*.66,hue,.27+p*.15);
@@ -98,7 +98,7 @@ function skyFrame(t,playing){
    c.restore()
  }
 }
-function beatPulse(t){return less?0:Math.exp(-5.2*(((t-ZERO)/BEAT%1+1)%1))}
+function beatPulse(t){return less?0:Math.exp(-5.2*(((t-song.zero)/song.beat%1+1)%1))}
 const posX=(lane,f)=>W/2+(lane-1.5)*laneWidth*(.68+.32*f);
 const keyTimes=[-50,-50,-50,-50],down=[0,0,0,0],particles=[];
 let flash=null,streak=0;
