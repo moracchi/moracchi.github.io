@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#040310">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>けんちゃんミュージック</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="hero.png" as="image">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="cup" viewBox="0 0 24 24"><path d="M6.5 4h11v5.5a5.5 5.5 0 0 1-11 0Zm0 2H3c0 4 1.8 6.3 4.5 6.3M17.5 6H21c0 4-1.8 6.3-4.5 6.3M12 15v5m-5 0h10"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><path d="M7.8 8.2c.4-5.5 9-5.3 8.5-.1-.4 3.7-4.3 2.6-4.3 6M12 18.9v.1" stroke-width="2.6"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4"/><path d="m9.5 3 .6-1h3.8l.8 2.4 1.9.9 2.5-.9 2.2 3.3-1.6 2.4.2 2 1.9 2-1.4 3.6-2.8.1-1.5 1.2-.4 2.4-3.9.6-1.4-2.2-2-.6-2.4 1.1-2.7-2.9 1.3-2.7-.4-1.8-2.2-1.7.8-3.8 2.8-.5 1.3-1.4.1-2.2Z"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M5 4.7Q5 1 8.3 2.8l12.1 7.3q3 1.9 0 3.8L8.3 21.2Q5 23 5 19.3Z"/></symbol>
+<symbol id="view" viewBox="0 0 24 24"><path d="M1.5 12Q6 4.6 12 4.6T22.5 12Q18 19.4 12 19.4T1.5 12Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="again" viewBox="0 0 24 24"><path d="M4.5 10a8 8 0 1 1 1.2 7M4 4v6h6"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0Q13.5 10.5 24 12Q13.5 13.5 12 24Q10.5 13.5 0 12Q10.5 10.5 12 0"/></symbol>
+</defs></svg>
+<main id="app">
+ <canvas id="space" aria-hidden="true"></canvas>
+ <section id="home">
+  <header class="topbar">
+   <div class="best"><svg><use href="#cup"/></svg><div><span>ベストスコア</span><strong id="best">000,000</strong></div></div>
+   <div class="actions"><button class="round" id="how" aria-label="遊び方"><svg><use href="#help"/></svg></button><button class="round" id="settings" aria-label="設定"><svg><use href="#gear"/></svg></button></div>
+  </header>
+  <div id="hero" aria-hidden="true"><div class="wing"></div><div class="art"></div><div class="wing"></div></div>
+  <div class="front">
+   <h1 aria-label="けんちゃんミュージック">
+    <svg class="logo" viewBox="0 0 820 134" aria-hidden="true">
+     <defs>
+      <linearGradient id="ice" x2="0" y2="1"><stop offset=".1" stop-color="#fff"/><stop offset=".61" stop-color="#f6fcff"/><stop offset="1" stop-color="#b2cbff"/></linearGradient>
+      <linearGradient id="candy"><stop stop-color="#59faff"/><stop offset=".28" stop-color="#75d7ff"/><stop offset=".56" stop-color="#be9fff"/><stop offset=".9" stop-color="#ff8dee"/><stop offset="1" stop-color="#ffb6ec"/></linearGradient>
+      <g id="logoText" stroke-linejoin="round" font-weight="1000" font-size="78" letter-spacing="-4">
+       <text x="39" y="92" textLength="329" lengthAdjust="spacingAndGlyphs">けんちゃん</text>
+       <text x="375" y="92" textLength="398" lengthAdjust="spacingAndGlyphs">ミュージック</text>
+      </g>
+     </defs>
+     <g transform="translate(9 0) skewX(-7)">
+      <use href="#logoText" stroke="#241053" stroke-width="16" transform="translate(0 5)"/>
+      <use href="#logoText" stroke="#6243be" stroke-width="9" transform="translate(0 5)"/>
+      <use href="#logoText" stroke="#160f45" stroke-width="10"/>
+      <g stroke-linejoin="round" font-weight="1000" font-size="78" letter-spacing="-4">
+       <text x="39" y="92" fill="url(#ice)" stroke="url(#ice)" stroke-width="3" textLength="329" lengthAdjust="spacingAndGlyphs">けんちゃん</text>
+       <text x="375" y="92" fill="url(#candy)" stroke="url(#candy)" stroke-width="3" textLength="398" lengthAdjust="spacingAndGlyphs">ミュージック</text>
+      </g>
+     </g>
+     <use href="#star" x="3" y="23" width="32" height="40" color="#73faff"/><use href="#star" x="23" y="12" width="14" height="16" color="white"/>
+     <use href="#star" x="772" y="64" width="42" height="51" color="#ffa1e4"/><use href="#star" x="798" y="49" width="17" height="17" color="#fff"/>
+    </svg>
+   </h1>
+   <div class="song"><i class="wave"></i><span>ぶりぶりマッチョ２</span><small>3:30</small><i class="wave"></i></div>
+   <div class="controls">
+    <div class="levels" role="group" aria-label="難易度">
+     <button data-level="0" aria-pressed="true"><i class="bars"><b></b><b></b><b></b></i>かんたん</button>
+     <button data-level="1" aria-pressed="false"><i class="bars"><b></b><b></b><b></b></i>ふつう</button>
+     <button data-level="2" aria-pressed="false"><i class="bars"><b></b><b></b><b></b></i>むずかしい</button>
+    </div>
+    <button class="primary" id="play"><svg><use href="#start"/></svg><span>スタート</span></button>
+    <button id="watch" class="plain"><svg><use href="#view"/></svg>オートプレイ</button>
+   </div>
+  </div>
+ </section>
+ <section id="game" hidden>
+  <canvas id="stage" aria-label="左から水色、紫、ピンク、黄色のレーン"></canvas>
+  <div class="hud">
+   <div class="hudRow">
+    <div class="score"><span id="scoreLabel">SCORE</span><strong id="points">000,000</strong></div>
+    <div class="track"><b>ぶりぶりマッチョ２</b><span id="difficulty"></span></div>
+    <button class="round" id="pause" aria-label="一時停止"><svg><use href="#stop"/></svg></button>
+   </div>
+   <div class="progress"><i id="progress"></i></div>
+  </div>
+  <div id="count" hidden></div>
+  <div id="guide" hidden></div>
+ </section>
+ <div id="shade" hidden>
+  <section class="panel" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+   <button class="round" id="dismiss" aria-label="閉じる"><svg><use href="#close"/></svg></button>
+   <h2 id="dlgTitle"></h2>
+   <div id="tutorial" hidden>
+    <div class="demo"><i></i><b>タップ！</b></div>
+    <p>光の玉が下のリングと重なったら、同じ色のリングをタップ！</p>
+    <div class="key"><b>PERFECT</b><b>GREAT</b><b>GOOD</b></div>
+    <p>タイミングがぴったりだと高得点。連続で当てるとコンボが増えるよ。</p>
+    <p class="note">パソコンでは左から D・F・J・K キー。スペースキーで一時停止できます。</p>
+    <button class="primary" id="gotit">わかった！</button>
+   </div>
+   <div id="prefs" hidden>
+    <label>音楽の音量<output id="musicVal"></output><input type="range" id="music" min="0" max="100" step="5"></label>
+    <label>タップ音<output id="soundVal"></output><input type="range" id="sound" min="0" max="100" step="5"></label>
+    <label>光の速さ<output id="speedVal"></output><input type="range" id="speed" min="70" max="150" step="5"></label>
+    <label>判定の調整<output id="offsetVal"></output><input type="range" id="offset" min="-200" max="300" step="5"></label>
+    <p class="note">音が遅れて聞こえるときは、＋方向に調整すると光も遅れて届きます。</p>
+    <button class="plain" id="reset">初期設定に戻す</button>
+   </div>
+   <div id="paused" hidden>
+    <p id="status"></p>
+    <button class="primary" id="resume"><svg><use href="#start"/></svg>つづける</button>
+    <button class="secondary" id="restart"><svg><use href="#again"/></svg>はじめから</button>
+    <button class="plain homeButton">タイトルに戻る</button>
+   </div>
+   <div id="result" hidden>
+    <div id="resultTitle"></div>
+    <div id="rank"></div>
+    <div id="total"></div><div id="badge"></div>
+    <div class="stats"><div><b>PERFECT</b><span></span></div><div><b>GREAT</b><span></span></div><div><b>GOOD</b><span></span></div><div><b>MISS</b><span></span></div><div><b>最大コンボ</b><span></span></div></div>
+    <button class="primary" id="replay"><svg><use href="#again"/></svg>もう一度</button>
+    <button class="plain homeButton">タイトルに戻る</button>
+   </div>
+   <div id="error" hidden><p>音楽を読み込めませんでした。通信状態を確認して、もう一度お試しください。</p><button class="secondary homeButton">タイトルに戻る</button></div>
+  </section>
+ </div>
+</main>
+<script src="chart.js"></script><script src="stage.js"></script><script src="game.js"></script>
+</body>
+</html>
