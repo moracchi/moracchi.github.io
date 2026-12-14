@@ -5,7 +5,7 @@ const songs=[
  {id:'chess',title:'CHESS TYPE BEAT (Slowed)',file:'chess.mp3',beat:.53235,zero:.196,bright:[[19.34,36.38],[53.42,70.49],[87.5,121.6]]}
 ];
 let song=songs[0];
-const levels=['かんたん','ふつう','むずかしい'];
+const levels=['初級','中級','上級','超上級'];
 const sections=[
 // bar, beginner, standard, expert, repeating melody (left to right, lanes 1-4)
 [0,  '26 26 26 26', '246 026 246 026', '2456 023456 24567 023456', '1232 4323'],
@@ -29,6 +29,7 @@ const sections=[
 [94, '026 02', '0246 02', '0246 012', '1234 32']
 ];
 function buildChart(lvl){
+  if(song.charts)return song.charts[lvl].map(n=>({time:Math.floor(n/4)/1000,lane:n%4}));
   if(song.id==='chess')return chessChart(lvl);
   const {zero:ZERO,beat:BEAT}=songs[0];
   let notes=[],phase=-1,idx=0;
@@ -90,4 +91,3 @@ function chessChart(lvl){
  chart.push({time:136.495,lane:1});
  return chart;
 }
-
