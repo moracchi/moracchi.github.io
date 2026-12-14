@@ -264,3 +264,7 @@ input{display:block;width:100%;margin:8px 0;background:none;accent-color:#bc91ff
  #creditsBtn{min-height:33px;font-size:13px;margin:0}
  .entry{padding:9px 12px}#credits .note{font-size:11px;margin:2px 0}#backPicker{height:32px;margin:3px 0}
 }
+
+#prefs .autoSync{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:40px;margin:12px 0 0}
+#prefs .autoSync input{width:21px;height:21px;margin:0;cursor:pointer;touch-action:manipulation}
+#prefs .autoSync+label{margin-top:9px}

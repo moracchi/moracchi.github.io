@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>けんちゃんミュージック</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="preload" href="hero.png" as="image">
 </head>
 <body>
@@ -117,7 +117,7 @@
     <div class="demo"><i></i><b>タップ！</b></div>
     <p>「曲を選ぶ」で曲を選ぶと、おすすめの難易度になるよ。好きな難易度に変えてスタート！光の玉が下のリングと重なったら、同じ色のリングをタップ！</p>
     <div class="key"><b>PERFECT</b><b>GREAT</b><b>GOOD</b></div>
-    <p>タイミングがぴったりだと高得点。曲を最後まで遊ぶと、曲と難易度ごとに上位10件がランキングに残るよ。</p>
+    <p>タイミングがぴったりだと高得点。「早い」「遅い」をヒントにリズムを合わせよう。曲を最後まで遊ぶと、曲と難易度ごとに上位10件がランキングに残るよ。</p>
     <p class="note">パソコンでは左から D・F・J・K キー。スペースキーで一時停止できます。</p>
     <button class="primary" id="gotit">わかった！</button>
    </div>
@@ -125,8 +125,9 @@
     <label>音楽の音量<output id="musicVal"></output><input type="range" id="music" min="0" max="100" step="5"></label>
     <label>タップ音<output id="soundVal"></output><input type="range" id="sound" min="0" max="100" step="5"></label>
     <label>光の速さ<output id="speedVal"></output><input type="range" id="speed" min="70" max="150" step="5"></label>
-    <label>判定の調整<output id="offsetVal"></output><input type="range" id="offset" min="-200" max="300" step="5"></label>
-    <p class="note">音が遅れて聞こえるときは、＋方向に調整すると光も遅れて届きます。</p>
+    <label class="autoSync"><input type="checkbox" id="autoSync">音の遅れを自動補正</label>
+    <label>タイミングの微調整<output id="offsetVal"></output><input type="range" id="offset" min="-200" max="300" step="5"></label>
+    <p class="note">音より光が先に届くときは＋、後に届くときは−に調整できます。自動補正を試すときは、まず 0 ms に合わせてください。</p>
     <button class="plain" id="reset">初期設定に戻す</button>
    </div>
    <div id="paused" hidden>
@@ -148,6 +149,6 @@
   </section>
  </div>
 </main>
-<script src="chart.js?v=3"></script><script src="notes.js?v=3"></script><script src="catalog.js?v=3"></script><script src="stage.js?v=3"></script><script src="game.js?v=3"></script>
+<script src="chart.js?v=4"></script><script src="notes.js?v=4"></script><script src="catalog.js?v=4"></script><script src="stage.js?v=4"></script><script src="game.js?v=4"></script>
 </body>
 </html>

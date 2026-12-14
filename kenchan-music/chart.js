@@ -2,7 +2,7 @@
 // Eighth-note positions within a bar. The first pickup is on beat two.
 const songs=[
  {id:'macho',title:'ぶりぶりマッチョ２',file:'music.mp3',beat:60/114,zero:.307-60/114,bright:[[46,63],[92,138],[168,206]]},
- {id:'chess',title:'CHESS TYPE BEAT (Slowed)',file:'chess.mp3',beat:.53235,zero:.196,bright:[[19.34,36.38],[53.42,70.49],[87.5,121.6]]}
+ {id:'chess',title:'CHESS TYPE BEAT (Slowed)',file:'chess.mp3',beat:.53248,zero:.201,bright:[[19.34,36.38],[53.42,70.49],[87.5,121.6]]}
 ];
 let song=songs[0];
 const levels=['初級','中級','上級','超上級'];
@@ -78,9 +78,13 @@ function chessChart(lvl){
  for(let bar=-1;bar<=62;bar++){
    if(chessParts[k+1]?.[0]===bar){k++;idx=0}
    const part=chessParts[k],pattern=part[lvl+1].split(' '),path=part[4].replaceAll(' ','');
-   const start=bar<0?.196:bar<40?2.324+bar*2.1294:87.500+(bar-40)*2.1294;
+   // Reset phase at the recording's edits and the last piano passage.
+   const start=bar<4 ? .201+(bar+1)*2.12992 :
+     bar<32 ? 10.828+(bar-4)*2.12992 :
+     bar<40 ? 70.472+(bar-32)*2.12992 :
+     bar<56 ? 87.504+(bar-40)*2.12992 : 121.594+(bar-56)*2.12992;
    for(let s of pattern[(bar-part[0])%pattern.length]){
-      const time=start+parseInt(s,16)*.1330875;
+      const time=start+parseInt(s,16)*.13312;
       const prev=chart[chart.length-1];
       let lane=Number(path[idx++%path.length])-1;
       if(prev&&prev.lane===lane)lane=3-lane;

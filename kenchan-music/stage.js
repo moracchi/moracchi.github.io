@@ -214,7 +214,15 @@ function showFX(t,combo,watch){
      c.shadowColor=['#fa8b28','#02abdf','#8432c3','#aa1c55'][k];c.shadowBlur=12;
      c.font='italic 1000 '+s+'px Arial';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#070620';
      const word=['PERFECT','GREAT','GOOD','MISS'][k],y=hitY-radius*2.14-13*dt;
-     c.strokeText(word,W/2,y);c.fillText(word,W/2,y);c.restore()
+     c.strokeText(word,W/2,y);c.fillText(word,W/2,y);
+     if(flash.timing){
+       c.font='bold '+clamp(s*.59,12,20)+'px "Hiragino Sans","Meiryo",sans-serif';
+       c.shadowBlur=4;c.lineWidth=3;
+       const lineY=y-s*.9;
+       c.fillStyle='#ffffff';
+       c.strokeText(flash.timing,W/2,lineY);c.fillText(flash.timing,W/2,lineY)
+     }
+     c.restore()
    }
  }
 }

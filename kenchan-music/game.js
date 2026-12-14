@@ -1,9 +1,11 @@
 'use strict';
-const defaults={music:85,sound:30,speed:100,offset:0,level:0,song:0};
+const defaults={music:85,sound:30,speed:100,offset:0,autoSync:true,level:0,song:0};
 let records={},prefs={...defaults},boards={},persistent=true;
 try{
   let saved=JSON.parse(localStorage.getItem('kenmusic2')||'{}');
   Object.assign(prefs,saved.prefs);records=saved.records||{};
+  // Preserve the feel of existing manually calibrated games.
+  if(saved.prefs?.autoSync===undefined&&prefs.offset!==0)prefs.autoSync=false;
 }catch{persistent=false}
 if(!songs[prefs.song])prefs.song=0;
 if(!levels[prefs.level]||prefs.level>=(songs[prefs.song].charts?.length||3))prefs.level=0;
@@ -109,7 +111,9 @@ function dialog(id){
  }
  modal=id
 }
+$('autoSync').onchange=()=>{prefs.autoSync=$('autoSync').checked;save()};
 function refreshSettings(){
+ $('autoSync').checked=prefs.autoSync;
  for(const k of ['sound','music','speed','offset']){
    $(k).value=prefs[k];
    $(k+'Val').textContent=k==='speed'?(prefs[k]/100).toFixed(2)+' 倍':k==='offset'?(prefs[k]>0?'+':'')+prefs[k]+' ms':prefs[k]+'%';
@@ -125,6 +129,39 @@ let ac,source,trackGain,audioBuffer,loadTask,loadedId;
 let state='home',watch=false,chart=[],counts,combo,peak,cursor,points,units,travel,version=0;
 let pausedAt=0,startClock=0,resumeClock=0,hold=false,finale=0;
 const before=2.1,keys='dfjk';
+// Sources are scheduled on the render clock. Read the playback position at
+// the output device for both gameplay and input, including after a resume.
+let lastOutput=-Infinity;
+function playbackClock(nowMs=performance.now()){
+ const renderTime=ac.currentTime;
+ if(!prefs.autoSync)return renderTime;
+ let estimate;
+ if(typeof ac.getOutputTimestamp==='function'){
+   try{
+     const stamp=ac.getOutputTimestamp();
+     const age=(nowMs-stamp.performanceTime)/1000;
+     const sample=stamp.contextTime+age;
+     if(stamp.contextTime>0&&stamp.performanceTime>0&&age>=-.5&&age<.15&&
+        sample>=renderTime-.6&&sample<=renderTime+.012)estimate=Math.min(renderTime,sample);
+   }catch{} // A suspended output device may not have a timestamp yet.
+ }
+ if(estimate===undefined){
+   const reported=(ac.outputLatency||0)+(ac.baseLatency||0);
+   estimate=renderTime-clamp(reported,0,.6)
+ }
+ // Ignore small backward jumps in the reported position.
+ lastOutput=Math.min(renderTime,Math.max(lastOutput,estimate));
+ return lastOutput
+}
+function tapClock(timeStamp){
+ const nowMs=performance.now();
+ if(timeStamp>1e12)timeStamp-=performance.timeOrigin;
+ const queued=Number.isFinite(timeStamp)?clamp((nowMs-timeStamp)/1000,0,.10):0;
+ return playbackClock(nowMs)-queued
+}
+function noteTime(outputTime){
+ return outputTime-startClock-prefs.offset/1000
+}
 function unlock(){
  if(!ac||ac.state==='closed'){
    ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -155,6 +192,7 @@ function startMusic(from,delay){
  stopMusic();trackGain.gain.value=prefs.music*.01;
  source=ac.createBufferSource();source.buffer=audioBuffer;
  source.connect(trackGain);
+ lastOutput=-Infinity;
  resumeClock=ac.currentTime+delay+.025;startClock=resumeClock-from;
  hold=delay>0;
  source.start(resumeClock+Math.max(0,-from),Math.max(0,from));
@@ -197,13 +235,14 @@ async function begin(auto){
     loadTask=loadTask||decode(song);
     const [,buf]=await Promise.all([ready,loadTask]);
     if(version!==request)return;
-    audioBuffer=buf;startMusic(-before,0);$('pause').disabled=false;
+    audioBuffer=buf;startMusic(-Math.max(before,travel+.05-chart[0].time),0);$('pause').disabled=false;
     if(document.hidden)pauseGame()
  }catch(e){if(request!==version)return;loadTask=null;state='error';showCount('');dialog('error')}
 }
 function pauseGame(){
  if(state!=='active')return;
- pausedAt=hold&&ac.currentTime<resumeClock?pausedAt:ac.currentTime-startClock;
+ const now=playbackClock();
+ pausedAt=hold&&now<resumeClock?pausedAt:now-startClock;
  state='paused';stopMusic();pointerLanes.clear();down.fill(0);
  $('status').textContent=song.title+'　'+(watch?'オートプレイ':levels[prefs.level]);
  dialog('paused');
@@ -259,7 +298,7 @@ function mark(n,g,t){
    points=Math.round(1000000*units/(100*chart.length));
    $('points').textContent=pad(points);
  }else combo=0;
- flash={grade:g,time:t};
+ flash={grade:g,time:t,timing:!watch&&(g===1||g===2)?(t<n.time?'早い':'遅い'):''};
  while(cursor<chart.length&&chart[cursor].done)cursor++
 }
 function resolve(t){
@@ -267,10 +306,11 @@ function resolve(t){
  while(cursor<chart.length&&t>=chart[cursor].time+lag)mark(chart[cursor],watch?0:3,t);
 }
 function hit(lane,timeStamp){
- if(watch||state!=='active'||hold)return;
- // Use the event timestamp to compensate for queued input on busy touch screens.
- const delay=clamp((performance.now()-timeStamp)/1000,0,.06);
- const t=ac.currentTime-startClock-prefs.offset/1000-delay;
+ if(watch||state!=='active')return;
+ const output=tapClock(timeStamp);
+ if(hold&&output<resumeClock)return;
+ hold=false;
+ const t=noteTime(output);
  const [perfect,great,good]=windowSet[prefs.level];
  resolve(t);
  let nearest,dist=good;
@@ -283,7 +323,7 @@ function hit(lane,timeStamp){
 }
 const pointerLanes=new Map();
 $('stage').addEventListener('pointerdown',e=>{
- e.preventDefault();if(state!=='active'||watch||hold)return;
+ e.preventDefault();if(state!=='active'||watch||(hold&&playbackClock()<resumeClock))return;
  const f=clamp((e.clientY-topY)/fieldHeight,0,1);
  const lane=clamp(Math.floor((e.clientX-W/2)/(laneWidth*(.68+.32*f))+2),0,3);
  if(Math.abs(e.clientX-W/2)>laneWidth*2.3)return;
@@ -316,18 +356,21 @@ function frame(ms){
     return
  }
  if(state!=='active')return;
- const now=ac.currentTime;
+ const now=playbackClock();
  if(hold&&now>=resumeClock)hold=false;
  const pos=hold?pausedAt:now-startClock;
- const t=pos-prefs.offset/1000;
+ const t=noteTime(hold?pausedAt+startClock:now);
  const duration=audioBuffer.duration;
  if(hold){showCount(String(clamp(Math.ceil((resumeClock-now)/.55),1,3)))}
+ else if(pos<-2.14)showCount('');
  else if(pos<-.23)showCount(String(clamp(Math.ceil((-.23-pos)/.63),1,3)));
  else showCount('');
  $('guide').hidden=pos>-.25||hold;
  if(!$('guide').hidden)$('guide').textContent=watch?'オートプレイ':'光がリングに重なったらタップ！';
  if(!hold){
-   resolve(t);
+   // Allow queued touches to arrive before declaring a miss. The tap
+   // itself still has to fall within the original scoring window.
+   resolve(watch?t:t-.032);
    if(cursor===chart.length&&finale<3&&t>=chart[chart.length-1].time+.05+1.16*finale){
      celebration(t,true);finale++
    }
@@ -335,6 +378,6 @@ function frame(ms){
  if(ms-prevSky>31){skyFrame(t,true);prevSky=ms}
  renderStage(t,chart,cursor,travel,combo,watch);
  $('progress').style.transform='scaleX('+clamp(pos/duration,0,1)+')';
- if(pos>=duration)finish()
+ if(pos>=duration&&cursor===chart.length)finish()
 }
 requestAnimationFrame(frame);
