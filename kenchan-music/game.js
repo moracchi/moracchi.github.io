@@ -86,6 +86,17 @@ function selectSong(id,l){
  level(l)
 }
 document.querySelectorAll('[data-level]').forEach((b,k)=>b.onclick=()=>level(k));
+// A shared song link selects it once. Reloading then keeps the player's latest choice.
+const launchUrl=new URL(location.href);
+const linkedSong=songs.findIndex(s=>s.id===launchUrl.searchParams.get('song'));
+if(linkedSong>=0){
+ if(linkedSong!==prefs.song){
+   prefs.song=linkedSong;
+   prefs.level=songs[linkedSong].level;
+ }
+ launchUrl.searchParams.delete('song');
+ try{history.replaceState(history.state,'',launchUrl.href)}catch{}
+}
 initPicker();selectSong(prefs.song,prefs.level);
 document.querySelectorAll('.wave').forEach(el=>[4,9,16,8,20,29,14,22,10,5].forEach((h,k)=>{
  let b=document.createElement('b');b.style.height=h/20+'em';b.style.animationDelay=(-.6*k)+'s';el.append(b)

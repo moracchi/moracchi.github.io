@@ -30,6 +30,20 @@ for(const [id,title,level,artist,source,code,description] of library){
  }[source];
  songs.push({...data,id,title,artist,level,packaged,source,url,description,beat:60/data.bpm,file:'sound/'+id+(packaged?'.km':'.mp3')});
 }
+// Keep the short arrangement last so previous song preferences stay valid.
+// 3/4 at 108 BPM. The two passes share the same melody, a tone higher the second time.
+// Each chart entry is the time in milliseconds times four, plus its lane.
+const birthday={
+ id:'birthday',title:'ハッピーバースデートゥーユー',artist:'ベルとピアノ',level:0,
+ file:'sound/birthday.m4a',duration:30,beat:60/108,zero:0.235,
+ bright:[[7.457,9.124],[14.124,28.257]],
+ charts:[
+  [940,3165,5384,7610,9829,14272,16497,18716,20943,23166,27608,29831,32054,34273,36498,38716,40943,43166,45385,47608,49829,54272,56497,58716,60942,63165,67608,69829,72052,74275,76498,80940,83167,85386,87609,89830,92052,94275,96498,98717,100940,103165,105386,109831],
+  [940,2054,3165,5384,7611,9829,12054,14272,15386,16497,18716,20943,23166,25385,27608,28718,29831,32053,34274,36496,38717,40943,42053,43166,45384,47610,49829,52052,54275,55386,56497,58716,60943,63165,65386,67608,68718,69829,72052,74275,76498,78717,80940,82054,83167,85385,87610,89828,92053,94275,95385,96498,98716,100942,103165,105386,107609,109831],
+  [940,2054,3165,4275,5385,7610,9828,10943,12053,13167,14272,15386,16496,17611,18717,20942,23167,24272,25386,26497,27610,28716,29831,30941,32054,33167,34272,36498,37608,38719,40941,42054,43164,44274,45385,46499,47609,49830,52052,53167,54273,55387,56496,57610,58716,59831,60941,62054,63164,64274,65385,66499,67609,68718,69828,70943,72053,73167,74272,75386,76496,77611,78717,79830,80943,82052,83166,84273,85386,86496,87611,88717,89830,90943,92052,93166,94272,95387,96497,97610,98716,99830,100941,102055,103165,105384,106498,107609,108719,109829]
+ ]
+};
+songs.push(birthday);
 function formatTime(seconds){
  return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
@@ -71,6 +85,9 @@ function showCredits(){
      list.append(linkTo('利用条件 ↗',source==='魔王魂'?'https://maou.audio/rule/':'https://opentracks.com/help/articles/game_trpg/'))
    }
  }
+ const row=make('div','credit');
+ row.append(make('strong','',birthday.title),make('span','','Happy Birthday to You ／ ベルとピアノのワルツ'));
+ list.append(make('h3','','ゲーム用アレンジ'),row);
  dialog('credits');list.scrollTop=0;
 }
 function filterSongs(l){
