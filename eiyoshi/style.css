@@ -32,20 +32,21 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 @keyframes float{0%{opacity:0;transform:translate3d(0,0,0)}22%{opacity:.85}54%{transform:translate3d(2vw,-4vh,0);opacity:.34}77%{opacity:.7}100%{transform:translate3d(.6vw,-10vh,0);opacity:0}}
 #floor{position:absolute;top:55%;left:0;right:0;bottom:0;cursor:pointer}
 #actor{
-  --size:calc(50 * var(--unit));--width:auto;--side:1;--dx:0%;--bob:0px;
+  --size:calc(50 * var(--unit));--shift:0px;--side:1;--dx:0%;--bob:0px;
   position:absolute;top:var(--seat);left:50%;height:0;width:0;z-index:1;
 }
-.shadow{position:absolute;left:0;top:0;transform:translate(-50%,-62%);width:calc(41 * var(--unit));height:calc(6.5 * var(--unit));border-radius:50%;background:radial-gradient(closest-side,#9d50258c 0%,#a75b314d 54%,transparent 100%);transition:width .22s}
+.shadow{position:absolute;left:0;top:0;transform:translate(-50%,-62%);width:calc(41 * var(--unit));height:calc(6.5 * var(--unit));border-radius:50%;background:radial-gradient(closest-side,#9d50258c 0%,#a75b314d 54%,transparent 100%);transition:width .26s ease-in-out,height .26s ease-in-out}
+#actor[data-pose=swivel] .shadow{width:calc(50 * var(--unit))}
 #actor.low .shadow{width:calc(71 * var(--unit));height:calc(8.5 * var(--unit))}
 #actor.tall .shadow{width:calc(34 * var(--unit))}
 #pet{position:absolute;left:0;bottom:0;display:block;transform:translateX(-50%);width:max-content;line-height:0;border-radius:45%;outline-offset:0}
-#sprite{height:var(--size);width:auto;transform:translate(var(--dx),var(--bob)) scaleX(var(--side));transform-origin:bottom center;filter:drop-shadow(0 .45vh .28vh #74370c25);transition:filter 1s}
+#sprite{position:relative;left:var(--shift);height:var(--size);width:auto;transform:translate(calc(var(--dx) - var(--shift)),var(--bob)) scaleX(var(--side));transform-origin:bottom center;filter:drop-shadow(0 .45vh .28vh #74370c25);transition:left .105s linear,filter 1s;will-change:transform}
 .night #sprite{filter:sepia(.12) saturate(1.18) brightness(.93) drop-shadow(0 .6vh .4vh #58201250)}
 #actor[data-pose=idle] #pet,#actor[data-pose=sleep] #pet,#actor[data-pose=pillow] #pet{animation:breathe 3.9s ease-in-out infinite}
 #actor[data-pose=sleep] #pet{animation-duration:4.9s}
 @keyframes breathe{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-.45vh)}}
 #actor[data-pose=tipsy] #pet{animation:sway 3.25s ease-in-out infinite alternate;transform-origin:50% 92%}
-@keyframes sway{0%{transform:translateX(-50%) rotate(-4deg)}48%{transform:translateX(-50%) rotate(2deg)}100%{transform:translateX(-50%) rotate(-2deg)}}
+@keyframes sway{0%,100%{transform:translateX(-50%)}30%{transform:translateX(-50%) rotate(-3.5deg)}72%{transform:translateX(-50%) rotate(2.5deg)}}
 #actor[data-pose=chew] #pet{animation:munch .45s ease-in-out 4}
 @keyframes munch{0%,100%{transform:translateX(-50%)}50%{transform:translate(-50%,-.55vh)}}
 #balloon{
@@ -154,7 +155,7 @@ h1 img{width:100%;height:auto}
 .details{position:absolute;inset:0;pointer-events:none}
 .details svg{position:absolute;display:none;overflow:visible;stroke-linecap:round;fill:none}
 .steam{width:calc(6.5 * var(--unit));left:calc(-7.7 * var(--unit));bottom:calc(20.2 * var(--unit));stroke:#fffefa;stroke-width:5.2;opacity:.75;filter:blur(.08vh)}
-[data-scene=tea] .steam{display:block;transition:opacity .24s}
+[data-pose=cup] .steam,[data-pose=warm] .steam,[data-pose=tea] .steam{display:block;transition:opacity .24s}
 [data-pose=tea] .steam{opacity:0}
 .steam path{stroke-dasharray:52 150;animation:steamRise 2.45s infinite linear}
 .steam path:nth-child(2){animation-delay:-1.35s}
@@ -187,6 +188,7 @@ h1 img{width:100%;height:auto}
   #actor[data-scene=hair] #balloon:not(.flip){left:calc(17.9 * var(--unit))}
 }
 @media(prefers-reduced-motion:reduce){
+  #sprite{transition:none}
   .details{display:none}
   #actor[data-pose=tie] #pet{animation:none}
 }
