@@ -50,14 +50,42 @@ const poses={
   sleepy:[50,1.2,'眠そうに手を上げる'],rub:[50,-.1,'目をこする'],rubMore:[50.5,-1.9,'首をかしげて目をこする'],
   pillow:[33,-2,'まくらでうとうと'],sleep:[33,-2,'すやすや']
 };
-const images={};
-for(const name of Object.keys(poses)){
-  const img=new Image();
-  img.decoding='async';
-  if(['sit','peek','look','soft','hand','offer','shy','surprise','blush','rice'].includes(name))img.fetchPriority='high';
-  img.src='art/'+name+(name==='idle'?'.gif':'.webp');
-  img.decode?.().catch(()=>{});
-  images[name]=img;
+const images={}, retryAt={};
+const ready=id=>images[id]?.complete!==false&&!!images[id]?.src&&images[id].naturalWidth!==0;
+// Let the current route jump ahead of the background queue. Decode only
+// drawings we're about to use, not every pose in the room at launch.
+function prepare(id,soon=true){
+  let img=images[id];
+  if(!img){
+    img=images[id]=new Image();
+    img.decoding='async';
+    img.fetchPriority=soon?'high':'low';
+    img.src='art/'+id+(id==='idle'?'.gif':'.webp');
+  }else if(soon){
+    img.fetchPriority='high';
+    if(img.complete&&img.naturalWidth===0&&clock>=(retryAt[id]??0)){
+      retryAt[id]=clock+15000;
+      img.src=img.src;
+    }
+  }
+  if(soon)img.decode?.().catch(()=>{});
+  return img;
+}
+function preload(){
+  for(const id of ['idle','sit','peek','look','hand','offer','surprise','blink'])prepare(id);
+  const queue=Object.keys(poses).filter(id=>!images[id]);
+  function loadNext(){
+    while(queue.length){
+      const id=queue.shift();
+      if(images[id])continue;
+      const img=prepare(id,false);
+      if(img.complete===false){
+        img.onload=img.onerror=loadNext;
+        return;
+      }
+    }
+  }
+  for(let i=0;i<6;i++)loadNext();
 }
 let pose='idle', x=.50, facing=1, clock=0, events=[], motion=null, night=false;
 let scene='idle', bubblesUntil=0, lastFrame=0, quiet=false, loveCount=0, lastLove=-1e5, lastDrink=-1e5, lastMeal=-1e5;
@@ -105,8 +133,7 @@ function greeting(){
 const portrait=()=>room.clientWidth<=room.clientHeight;
 function unit(){
   const {clientHeight:h,clientWidth:w}=room;
-  const height=h<=340&&w>h?h*.91:h;
-  return Math.min(height,w*(portrait()?1.12:.76))*.01;
+  return Math.max(.01,portrait()?Math.min(h*.01,w*.0112):Math.min(h*.0094,w*.0076));
 }
 const actionKeys=['food','drink','love'];
 const sleeping=p=>['sleep','dream','murmur'].includes(p);
@@ -117,10 +144,11 @@ const tall=p=>['stand','bend','dip','squat','front','pivot','openArms','spread',
 const weight={palm:1.4,swivel:3.4,kneel:6.4,lower:9.4,prop:11.6};
 // Leave enough room on the rug for a full-length sleeping pose on narrow displays.
 function margin(){
-  return Math.max(portrait()?.444:.235,40*unit()/room.clientWidth);
+  return Math.min(.5,Math.max(portrait()?.444:.235,40*unit()/Math.max(1,room.clientWidth)));
 }
 function px(n){return n*unit()+'px'}
 function position(at){
+  if(!room.clientWidth||!room.clientHeight||!Number.isFinite(at))return;
   const edge=margin();
   x=clamp(at,edge,1-edge);
   actor.style.left=(x*100)+'%';
@@ -129,7 +157,12 @@ function fitBalloon(){
   balloon.style.marginLeft='';balloon.style.marginRight='';balloon.style.marginBottom='';
   const flip=x>(scene==='hair'?.46:.55);
   balloon.classList.toggle('flip',flip);
-  const box=balloon.getBoundingClientRect(),width=room.clientWidth;
+  // The bubble is still scaling in when we measure it. Fit its final bounds.
+  const width=room.clientWidth;
+  const w=balloon.offsetWidth,h=balloon.offsetHeight;
+  const left=actor.offsetLeft+balloon.offsetLeft,top=actor.offsetTop+balloon.offsetTop;
+  const overhang=Math.sin(Math.PI/45);
+  const box={left:left-h*overhang,right:left+w+h*overhang,top:top-w*overhang};
   const pad=Math.max(12,width*.028);
   const shift=clamp(0,pad-box.left,width-pad-box.right);
   if(flip)balloon.style.marginRight=-shift+'px';
@@ -143,10 +176,12 @@ function fitBalloon(){
   }
   if(box.top<ceiling)balloon.style.marginBottom=box.top-ceiling+'px';
 }
-function show(name,dir=1,bob=0){
+function show(name,dir=1){
   if(reduced.matches&&name==='idle')name='sit';
+  if(!ready(name))return;
   let [height,dx,desc]=poses[name];
   if(pose!==name||facing!==dir){
+    if(sleeping(pose)&&!sleeping(name))$('effects').replaceChildren();
     pose=name;facing=dir;shownAt=clock;
     actor.dataset.pose=name;
     actor.classList.toggle('low',low(name));
@@ -159,16 +194,16 @@ function show(name,dir=1,bob=0){
     sprite.alt=desc;
     if(balloon.classList.contains('saying'))fitBalloon();
   }
-  actor.style.setProperty('--bob',reduced.matches?'0px':px(bob));
 }
 function say(line,ms=3400){
   if(Array.isArray(line))line=pick(line.filter(v=>v!==lastLine))||line[0];
   if(!line){silence();return}
+  balloon.setAttribute('aria-hidden','false');
   words.textContent=lastLine=line;
   balloon.classList.add('saying');
   fitBalloon();bubblesUntil=clock+ms;
 }
-function silence(){balloon.classList.remove('saying');bubblesUntil=0}
+function silence(){balloon.classList.remove('saying');balloon.setAttribute('aria-hidden','true');bubblesUntil=0}
 function notice(line,ms=2100){
   clearTimeout(noticeTimer);$('notice').textContent=line;$('notice').classList.add('show');
   noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),ms);
@@ -233,7 +268,7 @@ join('chin reachPhone phone scroll');
 join('sit blink');
 join('sit yawn');
 join('sit hand untie');
-join('untie loose gather lift tie pat elbows hand',false);
+join('untie elbows loose gather lift tie pat hand',false);
 join('sit slipped bridge adjust hand',false);
 join('sit surprise');
 join('surprise shy',false);
@@ -248,6 +283,7 @@ join('chew offer',false);
 join('thanks sit',false);
 join('offer mug cheers tilt sip empty tipsy yawn',false);
 join('cheers mug offer',false);
+join('tilt mug',false);
 join('empty hand',false);
 join('tipsy hand',false);
 
@@ -301,16 +337,34 @@ function route(from,to){
 }
 let shownAt=-1000;
 function travel(target,done){
+  if(target==='idle'&&reduced.matches)target='sit';
   const dest=target==='idle'?'sit':target;
   const frames=route(currentNode(),dest);
   if(!frames.length&&target!==pose)frames.push(dest);
+  for(const node of frames)prepare(baseName(node));
+  if(target==='idle')prepare('idle');
+  let budget=1400;
   const scale=reduced.matches ? .58 : 1;
   // If the connection is slow, wait on the current drawing instead of
   // stretching the last loaded character image to fit the next frame.
   function play(){
     if(!frames.length){done();return}
     const node=frames[0], id=frames.length===1&&target==='idle'?'idle':baseName(node);
-    if(images[id].complete===false)return after(40,play);
+    if(!ready(id)){
+      if(images[id].complete===false&&budget>0){
+        budget-=40;
+        return after(40,play);
+      }
+      // A missing in-between can be skipped. Never play a reaction, its
+      // dialogue or sound if the actual target drawing wasn't available.
+      if(frames.length===1){
+        if(dest!=='sit'){rest(3200);return}
+        if(ready('sit'))show('sit');
+        else if(ready('idle')&&!reduced.matches)show('idle');
+        done();return;
+      }
+      frames.shift();play();return;
+    }
     frames.shift();
     show(id,node.endsWith('-R')?-1:1);
     if(frames.length)after((exposure[id]||110)*scale,play);
@@ -322,6 +376,7 @@ function travel(target,done){
 // Each line and each sound starts when its drawing actually arrives. A slow
 // load or a long wake-up therefore cannot skip the next action.
 function sequence(entries){
+  for(const [,id] of entries)if(typeof id==='string')prepare(id,false);
   function next(i){
     if(i>=entries.length)return;
     const [at,frame,line,duration,fx]=entries[i];
@@ -375,19 +430,24 @@ function rest(ms,line){
   });
 }
 let lastHeartMote=-Infinity;
+const eating=()=>['rice','raiseRice','bite','chew','lastBite'].includes(pose);
+const drinking=()=>['mug','cheers','tilt','sip','empty','tipsy'].includes(pose);
+const responding=()=>['surprise','shy','blush','soft'].includes(pose);
+let received=false;
+function receiveHeart(){
+  loveCount=clock-lastLove<25000?loveCount+1:1;
+  lastLove=clock;
+  received=true;
+}
 function care(key){
   const finishingHair=scene==='hair'&&pose==='pat', eyeContact=scene==='gaze'&&['look','soft'].includes(pose);
   const drunk=clock-lastDrink<25000, full=clock-lastMeal<24000;
   const btn=$(key);btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),145);
-  if(key==='love'){
-    loveCount=clock-lastLove<25000?loveCount+1:1;
-    lastLove=clock;
-  }
   // A second tap adds to the current reaction instead of rewinding the clip.
-  if(scene===key){
+  if(scene===key&&!(key==='food'&&received&&!eating())&&!(key==='drink'&&received&&pose==='yawn')){
     if(key==='love'&&clock-lastHeartMote>380){
-      lastHeartMote=clock;
-      if(['surprise','shy','blush','look','soft'].includes(pose)){
+      if(received&&responding()){
+        receiveHeart();lastHeartMote=clock;
         mote('heart',x>.55?16:-16,35,6,'',0,1700,1);
         if(pose==='blush')say(loveCount>=3?'…わたしも。':'もう、ずるい。',1650);
       }
@@ -397,21 +457,22 @@ function care(key){
     return;
   }
   begin(key);
+  received=false;
   if(sleeping(pose))say('…ん？',600);
   if(key==='love'){
     const level=closeness(),[hello,flustered,smile]=heartLines[level];
-    const first=eyeContact?'…目、合った。':loveCount>1?'…また？':hello;
+    const first=()=>eyeContact?'…目、合った。':clock-lastLove<25000?'…また？':hello;
     const second=()=>finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':flustered;
     const third=()=>drunk&&level>=2?'すきぃ…なんてね。':loveCount>=3?'…わたしも。':smile;
     sequence([
-      [0,eyeContact||level>=3?'soft':'surprise',first,770,()=>radio.fx('talk')],
+      [0,eyeContact||level>=3?'soft':'surprise',first,770,()=>{receiveHeart();radio.fx('talk')}],
       [780,'shy',second,1490,()=>{connect('heart',2,16000);popHearts()}],
       [2340,'blush',third,2840,()=>{popHearts(true);radio.fx('heart')}],
       [5390,'shy',''],[6630,()=>rest(4500,level>=2?['…ここ、いてね。','まだ帰らないで。','…にやけてないし。']:['…にやけてないし。','…顔、あつい。'])]
     ]);
   }else if(key==='food'){
     sequence([
-      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':closeness()>=2?['半分こ、する？','好きなの覚えてた？']:['いただきます。','…しゃけ？','わ、好きなやつ。'],1450,()=>radio.fx('rice')],
+      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':closeness()>=2?['半分こ、する？','好きなの覚えてた？']:['いただきます。','…しゃけ？','わ、好きなやつ。'],1450,()=>{received=true;radio.fx('rice')}],
       [1570,'bite','ぱくっ。',730,()=>{lastMeal=clock;connect('meal',2,24000);radio.fx('snack')}],
       [2420,'chew','もぐもぐ…',2150,shine],
       [3950,'lastBite',''],[4660,'thanks',['おいし。','ごちそうさま。','…しあわせ。'],2300,()=>radio.fx('spark')],
@@ -419,7 +480,7 @@ function care(key){
     ]);
   }else{
     sequence([
-      [0,'cheers',drunk?'もう、ほろほろ…':['おつかれさま〜','かんぱ〜い。'],1620,()=>{radio.fx('toast');shine()}],
+      [0,'cheers',drunk?'もう、ほろほろ…':['おつかれさま〜','かんぱ〜い。'],1620,()=>{received=true;radio.fx('toast');shine()}],
       [1730,'sip','ごく、ごく…',1800,()=>{lastDrink=clock}],
       [3630,'empty',''],[4120,'tipsy',['ぷはぁ〜。','…しみるぅ。'],2200,()=>{mote('♪',-17,32,7,'#ee9360',0,2600,-3);radio.fx('spark')}],
       [6200,'tipsy',['よってないってぇ。','なんか、ふわふわ。','…ほっぺ、あつい。'],3250,()=>{mote('♬',-20,34,6,'#ed7f77',0,2100,-2);mote('♪',-16,38,5,'#d78839',800,2700,4)}],
@@ -427,48 +488,70 @@ function care(key){
     ]);
   }
 }
+function endWalk(m){
+  motion=null;
+  show('w4',m.dir);
+  if(m.called)connect('walk',1,25000);
+  const line=m.called?['はい、到着。','ここ、落ち着く。','…呼んだ？']:null;
+  after(145,()=>travel('stand',()=>{
+    after(340,()=>rest(m.called?5600:3100,line));
+  }));
+}
+// Rebase on the visible hip position, even if the viewport changed during
+// the stand-up sequence. Keep the current foot forward on a redirected walk.
+function planWalk(target,dir,called){
+  const edge=margin(),to=clamp(target,edge,1-edge);
+  const distance=Math.abs(to-x)*room.clientWidth/unit();
+  if(distance<.8||(to-x)*dir>0){position(to);endWalk({dir,called});return}
+  const phase=motion?.stride??0;
+  const steps=clamp(Math.round(distance/16+phase%1),1,20)-phase%1;
+  const duration=clamp(distance*39+220,Math.max(180,steps*385),Math.max(350,steps*660));
+  motion={start:clock,from:x,to,duration,dir,steps,called,phase,stride:phase,short:distance<12,portrait:portrait()};
+}
 function walk(target,called=false){
-  begin('walk');
   const edge=margin();
   target=clamp(target,edge,1-edge);
   const dist=target-x;
-  if(Math.abs(dist)<.035){rest(4100,called?'ここでいい？':'…ついた。');return}
+  if(motion&&Math.abs(motion.to-target)<.005){
+    motion.called=motion.called||called;
+    return;
+  }
   const dir=dist>0?-1:1;
+  if(motion&&dir===motion.dir&&Math.abs(dist)>.01){
+    planWalk(target,dir,called);return;
+  }
+  begin('walk');
+  if(Math.abs(dist)<.035){rest(4100,called?'ここでいい？':'');return}
+  for(const id of walking)prepare(id);
   if(called&&['sit','idle','blink'].includes(pose))say('よいしょ…',490);
   travel(dir===1?'pivot':'pivot-R',()=>{
     silence();
+    const deadline=clock+1450;
     function startWalking(){
-      if(walking.some(id=>images[id].complete===false)){after(60,startWalking);return}
-      const distance=Math.abs(target-x)*room.clientWidth/unit();
-      const steps=clamp(Math.round(distance/16),2,20);
-      const duration=clamp(distance*39+400,steps*385,steps*660);
-      motion={start:clock,from:x,to:target,duration,dir,steps,called};
+      if(!room.clientWidth||!room.clientHeight){after(100,startWalking);return}
+      if(walking.some(id=>images[id].complete===false)&&clock<deadline){after(60,startWalking);return}
+      if(!['pass','step','trail','w4'].every(ready)){rest(3200);return}
+      planWalk(target,dir,called);
     }
     after(136,startWalking);
   });
 }
-// Accelerate into the first step and shorten the final step. Both the drawing
-// and the contact point follow the same distance, including on short walks.
 function move(){
-  const m=motion, p=clamp((clock-m.start)/m.duration,0,1);
+  const m=motion,p=clamp((clock-m.start)/m.duration,0,1);
   const ramp=Math.min(.2,.6/m.steps);
   const progress=(p<ramp?p*p/(2*ramp):p>1-ramp?1-ramp-(1-p)**2/(2*ramp):p-ramp/2)/(1-ramp);
   position(m.from+(m.to-m.from)*progress);
-  if(p>=1){
-    motion=null;
-    show('w4',m.dir);
-    if(m.called)connect('walk',1,25000);
-    const line=m.called?['はい、到着。','ここ、落ち着く。','…呼んだ？']:null;
-    after(145,()=>travel('stand',()=>{
-      after(340,()=>rest(m.called?5600:3100,line));
-    }));
-    return;
-  }
-  const stride=progress*m.steps;
-  const n=Math.floor(stride), f=stride-n;
-  const swing=n%2?'w2':'pass', contact=n%2?'stride':n%4?'w3':'w1';
-  const poseId=f<.22?swing:f<.46?'step':f<.72?contact:'trail';
-  show(poseId,m.dir,-.48*(1+Math.cos(2*Math.PI*f)));
+  if(p>=1){endWalk(m);return}
+  const stride=m.stride=m.phase+progress*m.steps;
+  const n=Math.floor(stride),f=stride-n;
+  const swing=n%2?'w2':'pass',contact=n%2?'stride':n%4?'w3':'w1';
+  // A short shuffle uses bent knees. Avoid the full split stride and
+  // settle on the support leg before drawing both feet together.
+  let id=f<.22?swing:f<.46?'step':f<.72?contact:'trail';
+  if(m.short)id=progress<.28?'pass':progress<.55?'w2':progress<.82?'trail':'w4';
+  else if(m.steps*(1-progress)<.095)id='pass';
+  if(!ready(id))id=f<.22?'pass':'step';
+  show(id,m.dir);
 }
 // The eyes meet briefly at first. As she gets comfortable she holds the
 // gaze and sometimes initiates a little wave. Responding to it is optional.
@@ -522,7 +605,7 @@ function phone(){
     [longer?13900:10800,()=>{
       const r=Math.random();
       if(r<.24&&available('nap'))nap();
-      else if(r<.56)glasses(false);
+      else if(r<.56&&available('glasses'))glasses(false);
       else if(r<.81&&available('rub'))rubEyes();
       else rest(3900);
     }]
@@ -594,6 +677,7 @@ function stroll(){
   const far=margin();
   let target=.5+side*random(.105,.235);
   if(Math.abs(x-.5)>.12&&Math.random()<.35)target=random(.455,.545);
+  if(Math.abs(clamp(target,far,1-far)-x)<.035)target=x<.5?1-far:far;
   walk(clamp(target,far,1-far));
 }
 // Day and night weights, minimum separation (seconds), and the actual action.
@@ -669,8 +753,18 @@ function chat(){
     }
     return;
   }
-  if(scene==='drink'&&pose==='tipsy'){say(['しらふ、だよぉ。','…んふふ。'],2550);popHearts();return}
-  if(actionKeys.includes(scene)){say(({food:'…ひとくちいる？',love:'も、もうっ…',drink:'おつかれ〜。'})[scene],2300);if(scene==='love')popHearts();return}
+  if(actionKeys.includes(scene)){
+    if(!received)return;
+    if(scene==='food'){say(eating()?'…ひとくちいる？':'…お腹いっぱい。',2000);return}
+    if(scene==='drink'&&!drinking())return;
+    if(scene==='drink'&&pose!=='tipsy'){say('おつかれ〜。',2300);return}
+    if(clock-lastHeartMote>650){
+      lastHeartMote=clock;
+      say(scene==='drink'?['しらふ、だよぉ。','…んふふ。']:'も、もうっ…',2300);
+      popHearts();
+    }
+    return;
+  }
   if(scene==='roll'&&pose==='roll'){mishap();return}
   const reactions={phone:'…のぞいた？',roll:'ここ、あいてるよ。',oops:pose==='ouch'?'…いたかった。':'あっ、ちょっと。',bangs:'はねてる？',rub:'…起きてるよ。',pout:'むぅ〜。',shoulders:'…肩、貸して。'};
   if(reactions[scene]){say(reactions[scene],2150);connect('chat');return}
@@ -688,11 +782,19 @@ function chat(){
     [965,level>=2?'soft':Math.random()<.42?'pout':'peek',answers[level],3150],
     [4290,()=>rest(3200)]]);
 }
-function tick(t){
+function syncClock(){
   if(document.hidden){lastFrame=0;return}
-  t=performance.now();
+  const t=performance.now();
   if(lastFrame)clock+=t-lastFrame;
   lastFrame=t;
+}
+// A tap can occur halfway through a long idle timer. Start the new
+// drawing's exposure at the tap, not at the last idle update.
+document.addEventListener('click',syncClock,true);
+document.addEventListener('keydown',syncClock,true);
+function tick(){
+  syncClock();
+  if(document.hidden)return;
   if(clock>=nextCompany){nextCompany=clock+150000;if(bond<36)connect("together")}
   while(events.length&&events[0].when<=clock){events.shift().fn()}
   if(motion)move();
@@ -708,6 +810,7 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)frameId=requestAnimationFrame(tick);
 });
 $('floor').addEventListener('click',e=>{
+  if(!room.clientWidth||!room.clientHeight)return;
   const edge=margin(),target=clamp(e.clientX/room.clientWidth,edge,1-edge);
   const ring=document.createElement('div');ring.className='ring';ring.style.left=target*100+'%';ring.style.top='var(--seat)';
   room.append(ring);setTimeout(()=>ring.remove(),770);
@@ -715,7 +818,7 @@ $('floor').addEventListener('click',e=>{
 });
 // The top of her head and the ponytail are touch targets when she is sitting.
 // Keep the usual talk action for all other taps and keyboard activation.
-function atRest(){return (scene==='idle'||scene==='talk')&&['idle','sit','blink','surprise'].includes(pose)}
+function atRest(){return (scene==='idle'||scene==='talk')&&['idle','sit','blink','surprise','peek','look','soft','wave','pout'].includes(pose)}
 function touchPet(e){
   if(e.detail&&atRest()){
     const b=sprite.getBoundingClientRect();
@@ -731,8 +834,10 @@ $('time').addEventListener('click',()=>{
   setNight(!night);settings.night=night;radio.fx(night?'moon':'sun');
   if(scene==='idle')say(night?'もう夜かぁ。':'まぶし…',2600);
 });
+const setAudio=on=>setToggle('audio',on,['音を出す','音を消す']);
+document.addEventListener('audiointerrupted',()=>setAudio(false));
 $('audio').addEventListener('click',async()=>{
-  try{const on=await radio.toggle();setToggle('audio',on,['音を出す','音を消す'])}catch{notice('この端末では音を再生できません')}
+  try{setAudio(await radio.toggle())}catch{setAudio(false);notice('この端末では音を再生できません')}
 });
 function watch(on){
   quiet=on;room.classList.toggle('watching',on);$('restore').hidden=!on;
@@ -740,12 +845,15 @@ function watch(on){
   if(on){
     notice('画面をタップするとボタンが戻ります',2800);
     if(document.fullscreenEnabled&&room.requestFullscreen){
-      try{room.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch{}
+      try{room.requestFullscreen({navigationUI:'hide'}).then(()=>{
+        if(!quiet&&document.fullscreenElement===room)return document.exitFullscreen();
+      }).catch(()=>{})}catch{}
     }
   }else{
     $('notice').classList.remove('show');
-    if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    if(document.fullscreenElement===room)document.exitFullscreen().catch(()=>{});
   }
+  if(balloon.classList.contains('saying'))fitBalloon();
 }
 $('watch').addEventListener('click',()=>watch(true));
 $('restore').addEventListener('click',()=>watch(false));
@@ -760,15 +868,26 @@ document.addEventListener('keydown',e=>{
   }
 });
 window.addEventListener('resize',()=>{
+  if(!room.clientWidth||!room.clientHeight)return;
+  const before=x;
   position(x);
   if(motion){
     const edge=margin();
-    motion.to=clamp(motion.to,edge,1-edge);
-    motion.from=clamp(motion.from,edge,1-edge);
+    const target=clamp(motion.to,edge,1-edge);
+    if(before!==x||target!==motion.to||motion.portrait!==portrait())planWalk(target,motion.dir,motion.called);
   }
   if(balloon.classList.contains('saying'))fitBalloon();
 });
 function arrive(){
+  preload();
+  function fallback(){
+    const seated=()=>{if(pose==='idle')show('sit')};
+    if(ready('sit'))seated();
+    else images.sit.addEventListener('load',seated,{once:true});
+  }
+  sprite.addEventListener('error',fallback);
+  if(sprite.complete&&sprite.naturalWidth===0)fallback();
+  if(reduced.matches&&!ready('sit'))fallback();
   position(.5);show('idle');
   const welcome=closeness()>=2&&Math.random()<.68;
   const pause=Math.round(random(3700,5350));

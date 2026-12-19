@@ -1,6 +1,6 @@
 // A slow, original music-box loop. No network requests, no sound before a tap.
 const radio = (() => {
-  let ctx, master, timer, on = false, nighttime = false, beat = 0;
+  let ctx, master, timer, on = false, nighttime = false, beat = 0, version = 0;
   const air = [
     [64,67,71,74, null,71, null,67], [69,null,64,62, null,59,62,null],
     [60,64,67,null,69,null,71,67], [64,null,null,null,62,null,null,null],
@@ -9,7 +9,7 @@ const radio = (() => {
   ];
   const bass = [[48,55],[45,52],[41,48],[43,50],[40,47],[45,52],[43,50],[48,55]];
   function note(midi, length = 1.7, level = .07, wait = 0, bright = false) {
-    if (!on || !ctx || document.hidden) return;
+    if (!on || !master || document.hidden) return;
     const at = ctx.currentTime + wait;
     const f = 440*Math.pow(2,(midi-69)/12);
     for(const [ratio, volume, decay] of [[1,level,length],[2.003,level*(bright?.28:.135),length*.54],[3,level*.055,length*.29]]){
@@ -35,22 +35,41 @@ const radio = (() => {
     const tunes={spark:[79,83,86],heart:[74,78,81,86],toast:[84,91],rice:[65,72],snack:[62,67],talk:[76],sun:[67,71,74],moon:[76,71,67],tap:[72]};
     (tunes[which]||[]).forEach((n,i)=>note(n,.85,.068,.125*i,true));
   }
+  async function sync(){
+    const request=++version;
+    clearTimeout(timer);
+    if(!on||document.hidden){
+      // Suspended oscillators would otherwise all wake on the next tap.
+      master?.disconnect();
+      master=null;
+      await ctx.suspend().catch(()=>{});
+    }else{
+      try{
+        await ctx.resume();
+        if(request===version&&on&&!document.hidden){
+          if(!master){
+            master=ctx.createGain();master.gain.value=.72;master.connect(ctx.destination);
+          }
+          play();
+        }
+      }catch(error){
+        if(request===version){on=false;throw error}
+      }
+    }
+    return on;
+  }
   async function toggle(){
     if(!ctx){
       const Engine=window.AudioContext||window.webkitAudioContext;
       if(!Engine)throw Error('Audio unavailable');
-      ctx=new Engine(); master=ctx.createGain();master.gain.value=.72;master.connect(ctx.destination);
+      ctx=new Engine();
     }
-    if(on){
-      on=false;clearTimeout(timer); await ctx.suspend();return false;
-    }
-    await ctx.resume();on=true;play();return true;
+    on=!on;
+    return sync();
   }
   document.addEventListener('visibilitychange',()=>{
     if(!on)return;
-    clearTimeout(timer);
-    if(document.hidden)ctx.suspend().catch(()=>{});
-    else ctx.resume().then(play).catch(()=>{});
+    sync().catch(()=>document.dispatchEvent(new Event('audiointerrupted')));
   });
   return {toggle,fx,night:v=>{nighttime=v;}};
 })();
