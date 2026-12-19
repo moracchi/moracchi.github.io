@@ -7,15 +7,15 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>えいよーし</title>
-  <link rel="icon" href="art/apple.png">
-  <link rel="apple-touch-icon" href="art/apple.png">
+  <link rel="icon" type="image/png" sizes="180x180" href="art/pony-180.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="art/pony-180.png">
   <link rel="preload" as="image" href="art/morning.webp">
   <link rel="preload" as="image" href="art/idle.gif">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=7">
   <script src="./sound.js?v=5" defer></script>
   <link rel="preload" href="art/untie.webp" as="image">
   <link rel="preload" href="art/loose.webp" as="image">
-  <script src="./room.js?v=6" defer></script>
+  <script src="./room.js?v=7" defer></script>
 </head>
 <body>
 <main id="room" aria-label="えいよーしのお部屋">
@@ -28,6 +28,18 @@
   <div id="floor" aria-hidden="true"></div>
   <div id="actor" data-pose="idle">
     <div class="shadow"></div>
+    <svg id="legs" viewBox="-24 0 48 24" aria-hidden="true" stroke="#281b1c" stroke-width=".29" stroke-linejoin="round">
+      <defs>
+        <linearGradient id="cloth" x2=".12" y2="1">
+          <stop stop-color="#372a29"/><stop offset=".47" stop-color="#5c4b4b"/><stop offset="1" stop-color="#493c3d"/>
+        </linearGradient>
+        <linearGradient id="cotton" x2=".35" y2="1">
+          <stop stop-color="#e3d3d5"/><stop offset=".58" stop-color="#fffafa"/><stop offset="1" stop-color="#ecdfe5"/>
+        </linearGradient>
+      </defs>
+      <path id="farLeg" fill="#46393b"/><g id="farSock"></g>
+      <path id="nearLeg" fill="url(#cloth)"/><g id="nearSock"></g>
+    </svg>
     <button id="pet" aria-label="えいよーしに話しかける" aria-keyshortcuts="H G T" aria-description="座っているときに頭をタップするかHキーで髪を結び直します。ポニーテールをタップするとしばらく髪を下ろします。メガネをタップするかGキーでかけ直し。Tキーでお茶の時間。" type="button">
       <img id="sprite" src="art/idle.gif" width="366" height="495" alt="膝を抱えてひと休み">
     </button>

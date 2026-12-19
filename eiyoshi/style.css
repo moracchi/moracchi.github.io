@@ -39,6 +39,15 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 #actor[data-pose=swivel] .shadow{width:calc(50 * var(--unit))}
 #actor.low .shadow{width:calc(71 * var(--unit));height:calc(8.5 * var(--unit))}
 #actor.tall .shadow{width:calc(34 * var(--unit))}
+#legs{display:none;position:absolute;left:0;bottom:0;width:calc(48 * var(--unit));height:calc(24 * var(--unit));pointer-events:none;transform:translateX(-50%) scaleX(var(--side))}
+#actor.gait #legs{display:block}
+.night #legs{filter:sepia(.12) saturate(1.18) brightness(.93)}
+#actor.gait #pet{transform:translate(-50%,var(--rise,0px))}
+/* The fingers extend past the hem. Keep both hands in front of the legs. */
+#actor.gait[data-pose=pass] #sprite{clip-path:polygon(0 0,100% 0,100% 76%,44% 76%,41% 72%,27% 71%,26% 74%,0 74%)}
+#actor.gait[data-pose=step] #sprite{clip-path:polygon(0 0,100% 0,100% 76%,49% 76%,48% 72%,38% 72.5%,27% 71.5%,27% 74%,0 74%)}
+#actor.gait[data-pose=trail] #sprite{clip-path:polygon(0 0,100% 0,100% 74%,50% 74%,48% 71%,39% 71.5%,28% 71%,28% 73%,0 73%)}
+#actor.gait[data-pose=pivot] #sprite{clip-path:polygon(0 0,100% 0,100% 75%,46% 75%,45.5% 72%,36% 72%,26% 71%,26% 75%,0 75%)}
 #pet{position:absolute;left:0;bottom:0;display:block;transform:translateX(-50%);transform-origin:50% 100%;width:max-content;line-height:0;border-radius:22%;outline-offset:0}
 #sprite{position:relative;left:var(--shift);height:var(--size);width:auto;transform:translateX(calc(var(--dx) - var(--shift))) scaleX(var(--side));transform-origin:bottom center;filter:drop-shadow(0 .45vh .28vh #74370c25);transition:left .105s linear,filter 1s;will-change:transform}
 .night #sprite{filter:sepia(.12) saturate(1.18) brightness(.93) drop-shadow(0 .6vh .4vh #58201250)}

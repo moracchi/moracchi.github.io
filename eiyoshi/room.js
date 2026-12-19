@@ -12,29 +12,29 @@ const settings={
 // Height in room units, alignment correction, accessible description.
 const poses={
   idle:[50,0,'膝を抱えてひと休み'],sit:[50,0,'ひと休み'],blink:[50,-.6,'うとうと'],
-  untie:[49.7,2.8,'髪ゴムに手をかける'],loose:[48.1,1.3,'長い髪をほどく'],
-  gather:[48.2,1.9,'髪ゴムをくわえて髪を集める'],lift:[49.5,7.7,'両手で髪を持ち上げる'],
-  tie:[48,8.6,'ポニーテールをきゅっと結ぶ'],pat:[49.7,6.4,'結び目を押さえてにっこり'],
+  untie:[49,2.5,'髪ゴムに手をかける'],loose:[48.1,1.3,'長い髪をほどく'],
+  gather:[48.2,1.9,'髪ゴムをくわえて髪を集める'],lift:[49.5,8.6,'両手で髪を持ち上げる'],
+  tie:[48,7.6,'ポニーテールをきゅっと結ぶ'],pat:[49.3,6,'結び目を押さえてにっこり'],
   slipped:[50,.45,'メガネがずり落ちる'],bridge:[50,.45,'指でメガネを押し上げる'],adjust:[50,.45,'メガネの位置を直す'],
   cup:[50,.45,'両手でマグカップを包む'],tea:[50,.45,'温かいお茶をひとくち'],warm:[50,.45,'ほっとして微笑む'],
   hand:[50,-2.9,'手を上げる'],elbows:[50,-2.5,'髪に手を伸ばす'],offer:[50,-2.5,'手を差し出す'],
   yawn:[50.2,0,'あくび'],surprise:[49.5,4,'びっくり'],shy:[50,2,'目をそらして赤くなる'],blush:[50,2.2,'両手でほっぺを包んでにっこり'],
-  rice:[50.3,.5,'おにぎりを受け取る'],raiseRice:[50,8.2,'おにぎりを口へ運ぶ'],bite:[50.3,.5,'ひとくち食べる'],
-  chew:[50.3,.5,'もぐもぐ'],lastBite:[50,8.2,'最後のひとくち'],thanks:[50,8.2,'手を合わせてごちそうさま'],
+  rice:[50.3,.5,'おにぎりを受け取る'],raiseRice:[49,7.7,'おにぎりを口へ運ぶ'],bite:[50.3,.5,'ひとくち食べる'],
+  chew:[50.3,.5,'もぐもぐ'],lastBite:[49,7.7,'最後のひとくち'],thanks:[49,7.7,'手を合わせてごちそうさま'],
   mug:[50,3.2,'ジョッキを受け取る'],cheers:[50,1.1,'ビールで乾杯'],tilt:[50,7.8,'ジョッキを傾ける'],
   sip:[50,7.8,'ビールをごくごく'],empty:[50,2,'ジョッキを下ろす'],tipsy:[50,2,'ほろ酔いでゆらゆら'],
   // From standing to sitting. Keep both soles planted until she sits back.
-  stand:[61,0,'立つ'],bend:[60,-4,'膝をゆるめる'],dip:[58,-9,'腰を曲げる'],squat:[55,-9,'両膝に手をつく'],
-  sink:[52.8,-6,'ゆっくり腰を落とす'],crouch:[51,-3,'しゃがむ'],brace:[48.5,-.5,'手をついて腰を下ろす'],hug:[49.3,2.6,'膝を引き寄せる'],
-  openArms:[61,-3.6,'腕を浮かせる'],spread:[61,-7.2,'両腕を広げる'],raise:[61.4,-4.7,'両腕を上げる'],
-  stretch:[62,-2.8,'大きく伸びる'],lean:[61,-18,'ぐーっと伸びる'],
+  stand:[61,6,'立つ'],bend:[60,1.5,'膝をゆるめる'],dip:[58,-4.5,'腰を曲げる'],squat:[55,-5.5,'両膝に手をつく'],
+  sink:[52.8,-3.5,'ゆっくり腰を落とす'],crouch:[51,-2,'しゃがむ'],brace:[48.5,-.5,'手をついて腰を下ろす'],hug:[49.3,2.6,'膝を引き寄せる'],
+  openArms:[61,2.4,'腕を浮かせる'],spread:[61,-2.1,'両腕を広げる'],raise:[61.4,1.2,'両腕を上げる'],
+  stretch:[62,3.3,'大きく伸びる'],lean:[61,-12.5,'ぐーっと伸びる'],
   // The walking cycle is centered on the hips, even while the ponytail trails behind.
-  front:[60.8,4,'正面を向く'],pivot:[60.6,12,'足をそろえて向きを変える'],
-  step:[60.1,14,'一歩踏み出す'],trail:[60.6,14.5,'後ろ足を上げる'],pass:[60.5,12,'足を運ぶ'],stride:[60.1,14,'大きく一歩'],
+  front:[60.8,7.5,'正面を向く'],pivot:[60.6,11.4,'足をそろえて向きを変える'],
+  step:[60.1,12.8,'一歩踏み出す'],trail:[60.6,13,'後ろ足を上げる'],pass:[60.5,12,'足を運ぶ'],stride:[60.1,14,'大きく一歩'],
   w1:[60,9,'歩く'],w2:[60.5,7,'歩く'],w3:[60,10,'歩く'],w4:[60.4,5,'足をそろえる'],
   // Weight moves from the hip to a hand, then palms, knees, forearms and chin.
-  palm:[48.6,0,'片手を床につく'],swivel:[46.3,-1.5,'脚を横に流す'],kneel:[43.2,-.5,'両手をついて身を乗り出す'],
-  lower:[39.6,0,'肘を曲げて体を下ろす'],prop:[35,-.7,'肘をついて脚を伸ばす'],chin:[32.4,.8,'腕にあごをのせる'],
+  palm:[48.6,0,'片手を床につく'],swivel:[46.3,-1.5,'脚を横に流す'],kneel:[43.2,-2.6,'両手をついて身を乗り出す'],
+  lower:[39.6,1.6,'肘を曲げて体を下ろす'],prop:[35,-.7,'肘をついて脚を伸ばす'],chin:[32.4,2.1,'腕にあごをのせる'],
   flat:[32,0,'ぺたんと寝転がる'],reachPhone:[34.3,-1.7,'スマホに手を伸ばす'],
   phone:[36.8,-3.2,'スマホを眺める'],scroll:[36.8,-5.6,'スマホを見てにっこり'],
   turn:[34,-1,'膝を曲げて寝返り'],side:[34,-1.3,'横向きでひと休み'],recline:[33.5,-1,'肩を返す'],
@@ -100,6 +100,7 @@ function recall(){
   return 0;
 }
 let bond=recall(),nextCompany=65000;
+let asking=false,nextInvite=42000;
 const credited=new Map();
 const closeness=()=>bond>=36?4:bond>=18?3:bond>=8?2:bond>=3?1:0;
 function connect(kind,points=1,cooldown=18000){
@@ -116,24 +117,29 @@ window.addEventListener('storage',event=>{
   if(prefs.open)renderBond();
 });
 const heartLines=[
-  ['……なに？',['急に、なに…','…見ないでよ。','顔、赤くないし。'],['えへへ…','…ありがと。']],
-  ['…えっ、私？',['急にやめてよ…','照れるんだけど。'],['…うれしい。','ちょっとだけね。']],
-  ['…くれるの？',['顔、見ないで。','油断した…。'],['……もう一回。','きみも赤いよ。']],
-  ['…待ってた。',['今日も、ずるい。','もう、慣れない。'],['もう少し、ここに。','……手、つなぐ？']],
-  ['…おいで。',['うん、知ってる。','私も言おうとした。'],['……会いたかった。','…わたしも、すき。']]
+  ['……なに？',['急に、なに…','…見ないでよ。','顔、赤くないし。'],['…ありがと。','…ちょっとだけね。']],
+  ['…またぁ？',['そういうの、ずるい。','ちょっと、近い。'],['…や、嫌じゃない。','顔、ゆるんだ…。']],
+  ['…私に？',['油断してた…。','にやけるじゃん。'],['ふふ、もらった。','…もう一個、ある？']],
+  ['…待ってた。',['やっぱ、照れる。','今日も、ずるい。'],['…もう一回。','…隣、来てよ。']],
+  ['…きた。',['待ってたの、バレた？','ほんとはね。'],['…私も、すき。','会いたかった。','ぎゅってして。']]
 ];
+const repeats=['ちょ、ちょっと…','もう、ずるい。','もう一個もらった。','…まだ、いいよ。','ん。お返し。'];
 const hellos=[
   ['ん〜、ねむい…','…おつかれ。','ぼーっとしよ。'],
-  ['…また来たの？','お、きみか。','そこ空いてるよ。'],
-  ['あ、おかえり。','一緒に休も。','待ってた、とか…'],
-  ['…顔、見たかった。','今日も隣、空けたよ。','おかえり、こっち。'],
-  ['……会いたかった。','おかえり。隣きて。','ふたりで、だらだら。']
+  ['…また来たの？','あ、きみか。','そこ空いてるよ。'],
+  ['あ、おかえり。','だらだらしよ。','ちょうど休憩中。'],
+  ['待ってた。ちょっと。','隣、取っといたよ。','おかえり、こっち。'],
+  ['…やっと来た。','おかえり。くっつこ。','動くのやだ。来て。']
 ];
 function greeting(){
-  if(night&&Math.random()<.58)return closeness()<2?['もう、ねむい…','夜ふかし仲間？']:['…眠るまでいて。','おかえり、お疲れ。'];
-  return hellos[closeness()];
+  const level=closeness();
+  if(night&&Math.random()<.58){
+    return [['もう、ねむい…','夜ふかし？'],['きみも眠れない？','まだ起きてたの。'],
+      ['ふたりで夜ふかし。','おかえり、お疲れ。'],['眠るまでいて。','…隣で寝る？'],
+      ['…寝たふりしてた。','寝落ちするまで、ね。']][level];
+  }
+  return hellos[level];
 }
-
 const portrait=()=>room.clientWidth<=room.clientHeight;
 function unit(){
   const {clientHeight:h,clientWidth:w}=room;
@@ -145,7 +151,7 @@ const low=p=>sleeping(p)||['phoneLow','phoneUp','bonk','ouch','kneel','lower','p
 const tall=p=>['stand','bend','dip','squat','front','pivot','openArms','spread','raise','stretch','lean',...walking].includes(p);
 // Follow the horizontal shift of weight while she unfolds her legs. Vertical
 // movement is drawn in the cels so hands and feet stay on the ground.
-const weight={palm:1.4,swivel:3.4,kneel:6.4,lower:9.4,prop:11.6};
+const weight={palm:1.2,swivel:4,kneel:7.6,lower:12,prop:15,chin:16.3,flat:15.8,turn:14.7,side:13.5};
 // Leave enough room on the rug for a full-length sleeping pose on narrow displays.
 function margin(){
   return Math.min(.5,Math.max(portrait()?.444:.235,40*unit()/Math.max(1,room.clientWidth)));
@@ -237,7 +243,11 @@ for(let i=0;i<29;i++){
 // the previous plan, so old speech cannot interrupt a new reaction.
 function after(ms,fn){events.push({when:clock+ms,fn});events.sort((a,b)=>a.when-b.when)}
 function begin(name){
-  events=[];motion=null;scene=name;silence();
+  if(motion?.jointed){
+    if(motion.feet)braking={feet:motion.feet,start:clock,end:clock+180};
+    show('pivot',motion.dir);
+  }
+  events=[];motion=null;asking=false;scene=name;silence();
   rememberAction(name);
   actor.dataset.scene=name;
   $('effects').replaceChildren();
@@ -278,6 +288,7 @@ join('sit yawn');
 join('sit hand untie');
 join('untie elbows loose gather lift tie pat hand',false);
 join('sit slipped bridge adjust hand',false);
+join('sit peek look soft wave');
 join('sit surprise');
 join('surprise shy',false);
 join('shy blush');
@@ -296,12 +307,15 @@ join('empty hand',false);
 join('tipsy hand',false);
 
 // New idle gestures share the same seated, reclined and sleeping anchors.
-join('sit peek look soft wave');
 join('look hide peek');
 join('look pout sit');
 join('pout blink');
 join('soft shy',false);
 join('soft hide',false);
+join('blush hide',false);
+join('blush soft',false);
+join('shy soft',false);
+join('shy hide',false);
 join('hand temple comb tuck');
 join('tuck temple',false);
 join('sit sleepy rub rubMore');
@@ -345,6 +359,10 @@ function route(from,to){
 }
 let shownAt=-1000;
 function travel(target,done){
+  if(braking){
+    after(braking.end-clock,()=>travel(target,done));
+    return;
+  }
   if(target==='idle'&&reduced.matches)target='sit';
   const dest=target==='idle'?'sit':target;
   const frames=route(currentNode(),dest);
@@ -448,6 +466,7 @@ function receiveHeart(){
   received=true;
 }
 function care(key){
+  const invited=asking;
   const finishingHair=scene==='hair'&&pose==='pat', eyeContact=scene==='gaze'&&['look','soft'].includes(pose);
   const drunk=clock-lastDrink<25000, full=clock-lastMeal<24000;
   const btn=$(key);btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),145);
@@ -457,7 +476,7 @@ function care(key){
       if(received&&responding()){
         receiveHeart();lastHeartMote=clock;
         mote('heart',x>.55?16:-16,35,6,'',0,1700,1);
-        if(pose==='blush')say(loveCount>=3?'…わたしも。':'もう、ずるい。',1650);
+        if(pose==='blush')say(loveCount>=3&&closeness()>=2?'…わたしも。':repeats[closeness()],1650);
       }
     }
     if(key==='food'&&['bite','chew','lastBite'].includes(pose))say('…まだ、もぐもぐ。',1400);
@@ -469,14 +488,22 @@ function care(key){
   if(sleeping(pose))say('…ん？',600);
   if(key==='love'){
     const level=closeness(),[hello,flustered,smile]=heartLines[level];
-    const first=()=>eyeContact?'…目、合った。':clock-lastLove<25000?'…また？':hello;
-    const second=()=>finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':flustered;
-    const third=()=>drunk&&level>=2?'すきぃ…なんてね。':loveCount>=3?'…わたしも。':smile;
+    const first=()=>invited?'…くれた。':eyeContact?'…目、合った。':clock-lastLove<25000?['…また？','またぁ？','お、まただ。','もう一個？','…もっと。'][level]:hello;
+    const second=()=>finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':invited?'言わせないでよ…':loveCount>1?repeats[level]:flustered;
+    const third=()=>invited?'…えへへ。すき。':drunk&&level>=2?'すきぃ…なんてね。':loveCount>=3&&level>=2?'…わたしも。':smile;
+    const settle=[
+      [[4250,'hide',''],[5350,'peek','…見た？',1650]],
+      [[4650,'shy',''],[5480,'hide','…今の、内緒。',1800]],
+      [[4990,'shy',''],[5860,'soft','ふふっ。',1480]],
+      [[5200,'soft',''],[6190,'look','もうちょい、ここ。',2140]],
+      [[5490,'soft',''],[6440,'wave',invited?'こっち、おいで。':'…今度は私から。',2180,
+        ()=>mote('heart',0,40,7.8,'',0,2080,4)]]
+    ][level];
     sequence([
       [0,eyeContact||level>=3?'soft':'surprise',first,770,()=>{receiveHeart();radio.fx('talk')}],
       [780,'shy',second,1490,()=>{connect('heart',2,16000);popHearts()}],
-      [2340,'blush',third,2840,()=>{popHearts(true);radio.fx('heart')}],
-      [5390,'shy',''],[6630,()=>rest(4500,level>=2?['…ここ、いてね。','まだ帰らないで。','…にやけてないし。']:['…にやけてないし。','…顔、あつい。'])]
+      [2340,'blush',third,1720+level*315,()=>{popHearts(level>=2);radio.fx('heart')}],
+      ...settle,[settle[1][0]+2300,()=>rest(4150)]
     ]);
   }else if(key==='food'){
     sequence([
@@ -496,9 +523,79 @@ function care(key){
     ]);
   }
 }
+// Each foot has its own contact point on the rug. Between heel strikes,
+// only the free foot moves horizontally in world coordinates.
+const jointed=!!window.CSS?.supports('clip-path','polygon(0 0,100% 0,100% 100%)');
+const upper=['pivot','pass','step','trail'];
+const ankleHeight=18.55;
+let braking=null;
+const feet=['far','near'].map(id=>{
+  const sock=$(id+'Sock');
+  sock.innerHTML='<path fill="url(#cotton)" d="M-1.57 0Q-.1 .28 1.59 .03C1.75 1.5 2.46 2.8 1.91 3.82Q1.48 4.99 -.56 4.87L-2.35 4.8Q-4.57 4.68 -4.12 3.4C-3.8 2.2 -2.18 2.81 -1.57 0Z"/><path d="M-1.95 1.55Q-1.42 1.77 -.6 1.72M1.93 3.24Q1.5 4.5 -.62 4.45L-2.5 4.38" fill="none" stroke="#bba7ae" stroke-width=".15"/>';
+  return {leg:$(id+'Leg'),sock};
+});
+function footAt(i,q,count,length){
+  const k=Math.round(q), planted=k%2===i;
+  const start=Math.max(0,k-.5),end=Math.min(count,k+.5);
+  const t=planted?0:(q-start)/(end-start);
+  const contact=n=>clamp(n,0,count)*length+(i?-1:1)*(n<=0||n>=count?1.6:.78);
+  const a=planted?contact(k):contact(k-1),b=planted?a:contact(k+1);
+  const reach=Math.min(1,Math.abs(b-a)/19);
+  const lift=Math.sin(Math.PI*t)**2*reach;
+  return {x:q*length-a-(b-a)*(.5-.5*Math.cos(Math.PI*t)),lift,angle:-19*Math.sin(2*Math.PI*t)*reach};
+}
+function drawLeg(i,foot,rise){
+  const {leg,sock}=feet[i],{x,lift,angle}=foot;
+  const hip=i?1.85:-1.6,top=4.7-rise,y=ankleHeight-3.3*lift;
+  const knee=(hip+x)*.5-.38-3.55*lift,mid=(top+y)/2;
+  leg.setAttribute('d',
+    'M'+(hip-2.7)+' '+top+
+    ' Q'+(hip-2.75)+' '+(top+1.7)+' '+(knee-2.38)+' '+(mid-1.2)+
+    ' Q'+(knee-2.92)+' '+mid+' '+(knee-2.3)+' '+(mid+1.42)+
+    ' L'+(x-1.55)+' '+(y+.65)+' L'+(x+1.55)+' '+(y+.65)+
+    ' Q'+(knee+2.44)+' '+(mid+2.1)+' '+(knee+2.24)+' '+mid+
+    ' Q'+(hip+3.1)+' '+(top+2.9)+' '+(hip+2.72)+' '+top+'Z');
+  sock.setAttribute('transform','translate('+x+' '+y+') rotate('+angle+')');
+}
+// When an interaction interrupts a stride, put the raised foot down
+// before following the next route. New taps can replace the pending route.
+function settleFeet(){
+  const t=clamp((clock-braking.start)/(braking.end-braking.start),0,1);
+  const blend=t*t*(3-2*t);
+  actor.style.setProperty('--rise','0px');
+  braking.feet.forEach(({x,lift,angle},i)=>{
+    const offset=(i?1.65:-1.65)-x;
+    drawLeg(i,{x:x+offset*blend,angle:angle*(1-blend),
+      lift:lift*(1-blend)+.27*Math.sin(Math.PI*t)*Math.min(1,Math.abs(offset)/6)},0);
+  });
+  if(t>=1){
+    braking=null;
+    actor.classList.remove('gait');
+  }
+}
+function drawWalk(m,q){
+  const phase=q%2, stride=Math.sin(phase*Math.PI);
+  const name=stride>.75?'trail':stride>.18?'step':stride<-.65?'pivot':'pass';
+  const rise=(.5-stride*stride)*.85*Math.min(1,m.length/11);
+  show(name,m.dir);
+  actor.classList.add('gait');
+  const correction={pass:0,step:.38,trail:-.32,pivot:-.05};
+  actor.style.setProperty('--rise','calc('+(-rise-correction[name])+' * var(--unit))');
+  m.feet=feet.map((_,i)=>{
+    const foot=footAt(i,q,m.count,m.length);
+    if(m.offsets){
+      const weight=Math.max(0,1-(q-m.phase)/Math.min(.66,m.steps))**2;
+      foot.x+=m.offsets[i]*weight;
+    }
+    drawLeg(i,foot,rise);
+    return foot;
+  });
+}
+
 function endWalk(m){
   motion=null;
-  show('w4',m.dir);
+  actor.classList.remove('gait');
+  show(m.jointed?'pivot':'w4',m.dir);
   if(m.called)connect('walk',1,25000);
   const line=m.called?['はい、到着。','ここ、落ち着く。','…呼んだ？']:null;
   after(145,()=>travel('stand',()=>{
@@ -510,11 +607,16 @@ function endWalk(m){
 function planWalk(target,dir,called){
   const edge=margin(),to=clamp(target,edge,1-edge);
   const distance=Math.abs(to-x)*room.clientWidth/unit();
-  if(distance<.8||(to-x)*dir>0){position(to);endWalk({dir,called});return}
+  const animate=jointed&&!reduced.matches&&upper.every(ready);
+  if(distance<.8||(to-x)*dir>0){position(to);endWalk({dir,called,jointed:animate});return}
   const phase=motion?.stride??0;
-  const steps=clamp(Math.round(distance/16+phase%1),1,20)-phase%1;
+  const ideal=Math.round(distance/(animate?13:16)+phase%1);
+  const steps=(animate?Math.max(ideal,Math.ceil(distance/17+phase%1)):clamp(ideal,1,20))-phase%1;
+  const count=Math.round(steps+phase);
+  const length=distance/steps;
+  const offsets=motion?.feet?.map((foot,i)=>foot.x-footAt(i,phase,count,length).x);
   const duration=clamp(distance*39+220,Math.max(180,steps*385),Math.max(350,steps*660));
-  motion={start:clock,from:x,to,duration,dir,steps,called,phase,stride:phase,short:distance<12,portrait:portrait()};
+  motion={start:clock,from:x,to,duration,dir,steps,called,phase,count,length,offsets,jointed:animate,stride:phase,short:distance<12,portrait:portrait()};
 }
 function walk(target,called=false){
   const edge=margin();
@@ -551,6 +653,7 @@ function move(){
   position(m.from+(m.to-m.from)*progress);
   if(p>=1){endWalk(m);return}
   const stride=m.stride=m.phase+progress*m.steps;
+  if(m.jointed){drawWalk(m,stride);return}
   const n=Math.floor(stride),f=stride-n;
   const swing=n%2?'w2':'pass',contact=n%2?'stride':n%4?'w3':'w1';
   // A short shuffle uses bent knees. Avoid the full split stride and
@@ -666,7 +769,11 @@ function lounge(){
     [9130,'flat'],[10850,()=>rest(3500)]]);
 }
 function sleepLine(){
-  return closeness()>=2?['…はんぶんこ。','…いるよぉ。','…好き、かも。','…おむすび。']:['…おかわり。','…あと５分。','…しゃけぇ。','すぅ…むにゃ。'];
+  return [
+    ['…おかわり。','…あと５分。','…しゃけぇ。'],['…おむすび。','ん〜、あと５分。'],
+    ['…はんぶんこ。','きみのぶんも…。'],['…となり、来て。','…好き、かも。'],
+    ['…すきぃ。','ぎゅー…して。','もうちょっと、一緒…。']
+  ][closeness()];
 }
 function nap(tipsy=false){
   begin('nap');
@@ -707,7 +814,24 @@ function rememberAction(id){
 function available(id){
   return !recent.includes(id)&&clock-(seenAt.get(id)??-Infinity)>=habits[id][2]*1000;
 }
+// A quiet invitation only at the end of a rest. It carries no points
+// and expires without a reminder, including in hands-free viewing mode.
+function invite(){
+  begin('gaze');
+  nextInvite=clock+random(165000,265000);
+  sequence([
+    [0,'peek'],[670,'look','…ねえ。',1400],
+    [2210,'pout',['…ハート、ほしい。','…ハート、ちょうだい。'],3300,()=>{
+      asking=true;
+      mote('heart',x>.55?16:-16,32,5.8,'',0,2950,2);
+    }],
+    [5600,'look',''],[7190,'soft'],[8480,()=>rest(3600)]
+  ]);
+}
 function advance(){
+  if(closeness()===4&&clock>=nextInvite&&clock-lastLove>35000&&available('gaze')){
+    invite();return;
+  }
   const options=[];
   let sum=0;
   for(const [id,[dayWeight,nightWeight,,action]] of Object.entries(habits)){
@@ -735,6 +859,7 @@ function chat(){
     say(scene==='walk'?'てくてく…':scene==='stretch'?'ん〜っ。':'よいしょ。',1100);return;
   }
   if(scene==='gaze'){
+    if(asking){say('…そう、あのハート。',1560);return}
     const familiar=closeness()>=2;
     connect('gaze',2);
     begin('talk');
@@ -746,12 +871,12 @@ function chat(){
   if(scene==='hair'){
     if(pose==='pat'){care('love');return}
     if(['down','smooth','downBlink'].includes(pose)){
-      connect('hair');say(closeness()>=2?'…こっちも好き？':'たまには、ね。',2150);return;
+      connect('hair');say(['…なに？','たまには、ね。','…こっちも好き？','きみ、髪下ろす派？','じゃ、もう少しこのまま。'][closeness()],2150);return;
     }
     say(pose==='lift'||pose==='gather'?'…んむ。':'ちょっと待って。',1250);return;
   }
-  if(scene==='tea'){say(pose==='tea'?'…あつっ。':'きみも飲む？',1960);return}
-  if(scene==='glasses'){say('ちゃんと見えてるよ。',1850);return}
+  if(scene==='tea'){say(pose==='tea'?'…あつっ。':['…お茶。','ひと休み中。','きみも飲む？','ちょっと飲む？','ひとくち、どーぞ。'][closeness()],1960);return}
+  if(scene==='glasses'){say(['ちゃんと見えてるよ。','…指紋つくよ。','きみの顔も見えた。','近っ。…まあ、いいか。','…もっと近くてもいいよ。'][closeness()],2050);return}
   if(scene==='nap'&&(sleeping(pose)||pose==='pillow')){
     begin('nap');
     if(sleeping(pose)){
@@ -768,13 +893,13 @@ function chat(){
     if(scene==='drink'&&pose!=='tipsy'){say('おつかれ〜。',2300);return}
     if(clock-lastHeartMote>650){
       lastHeartMote=clock;
-      say(scene==='drink'?['しらふ、だよぉ。','…んふふ。']:'も、もうっ…',2300);
+      say(scene==='drink'?closeness()>=3?['…くっつこ。','肩かしてぇ。']:['しらふ、だよぉ。','…んふふ。']:repeats[closeness()],2300);
       popHearts();
     }
     return;
   }
   if(scene==='roll'&&pose==='roll'){mishap();return}
-  const reactions={phone:'…のぞいた？',roll:'ここ、あいてるよ。',oops:pose==='ouch'?'…いたかった。':'あっ、ちょっと。',bangs:'はねてる？',rub:'…起きてるよ。',pout:'むぅ〜。',shoulders:'…肩、貸して。'};
+  const reactions={phone:['…のぞいた？','気になる？','これ、見て。','こっち来て。見せる。','一緒に見よ。枕、半分ね。'][closeness()],roll:'ここ、あいてるよ。',oops:pose==='ouch'?'…いたかった。':'あっ、ちょっと。',bangs:'はねてる？',rub:'…起きてるよ。',pout:'むぅ〜。',shoulders:'…肩、貸して。'};
   if(reactions[scene]){say(reactions[scene],2150);connect('chat');return}
   const level=closeness();
   connect('chat');
@@ -784,10 +909,12 @@ function chat(){
     ['きみも休めば？','そこ、座る？','今日もおつかれ。'],
     ['もうちょい、こっち。','休憩、付き合うよ。','今日も会えたね。'],
     ['きみの隣、眠くなる。','くっついて、いい？','今日も隣がいい。'],
-    ['私から呼ぼうとした。','…ここ、特等席。','いるだけでいいよ。']
+    ['…ひざ、貸して。','今日はもう、なんもせん。','…甘えていい？']
   ];
-  sequence([[0,'look','ん？',820],
-    [965,level>=2?'soft':Math.random()<.42?'pout':'peek',answers[level],3150],
+  const response=['pout','peek','soft','soft','wave'][level];
+  sequence([[0,'look',level>=3?'ん〜？':'ん？',820],
+    [965,response,answers[level],3050],
+    ...(level>=3?[[2670,level===4?'soft':'shy']]:[]),
     [4290,()=>rest(3200)]]);
 }
 function syncClock(){
@@ -804,12 +931,13 @@ function tick(){
   syncClock();
   if(document.hidden||prefs.open)return;
   if(clock>=nextCompany){nextCompany=clock+150000;if(bond<36)connect("together")}
+  if(braking)settleFeet();
   while(events.length&&events[0].when<=clock){events.shift().fn()}
   if(motion)move();
   if(bubblesUntil&&clock>=bubblesUntil)silence();
   // Display-rate timing for movement, quiet timers for long holds.
   const remaining=(events[0]?.when??clock+110)-clock;
-  if(motion||remaining<145)frameId=requestAnimationFrame(tick);
+  if(motion||braking||remaining<145)frameId=requestAnimationFrame(tick);
   else timerId=setTimeout(tick,Math.min(94,remaining-114));
 }
 let frameId,timerId;
@@ -971,7 +1099,7 @@ function confirmMode(confirming){
 function clearBondState(){
   bond=0;
   credited.clear();
-  nextCompany=clock+65000;
+  nextCompany=clock+65000;nextInvite=clock+42000;
   lastLove=-Infinity;loveCount=0;
   // Drop any queued affectionate lines and points from the old interaction.
   rest(4200);
