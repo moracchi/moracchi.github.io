@@ -42,8 +42,8 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 #pet{position:absolute;left:0;bottom:0;display:block;transform:translateX(-50%);width:max-content;line-height:0;border-radius:45%;outline-offset:0}
 #sprite{position:relative;left:var(--shift);height:var(--size);width:auto;transform:translate(calc(var(--dx) - var(--shift)),var(--bob)) scaleX(var(--side));transform-origin:bottom center;filter:drop-shadow(0 .45vh .28vh #74370c25);transition:left .105s linear,filter 1s;will-change:transform}
 .night #sprite{filter:sepia(.12) saturate(1.18) brightness(.93) drop-shadow(0 .6vh .4vh #58201250)}
-#actor[data-pose=idle] #pet,#actor[data-pose=sleep] #pet,#actor[data-pose=pillow] #pet{animation:breathe 3.9s ease-in-out infinite}
-#actor[data-pose=sleep] #pet{animation-duration:4.9s}
+#actor[data-pose=idle] #pet,#actor[data-pose=sleep] #pet,#actor[data-pose=down] #pet,#actor[data-pose=dream] #pet,#actor[data-pose=murmur] #pet,#actor[data-pose=pillow] #pet{animation:breathe 3.9s ease-in-out infinite}
+#actor[data-pose=sleep] #pet,#actor[data-pose=dream] #pet,#actor[data-pose=murmur] #pet{animation-duration:4.9s}
 @keyframes breathe{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-.45vh)}}
 #actor[data-pose=tipsy] #pet{animation:sway 3.25s ease-in-out infinite alternate;transform-origin:50% 92%}
 @keyframes sway{0%,100%{transform:translateX(-50%)}30%{transform:translateX(-50%) rotate(-3.5deg)}72%{transform:translateX(-50%) rotate(2.5deg)}}

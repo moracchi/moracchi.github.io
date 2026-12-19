@@ -39,19 +39,69 @@ const poses={
   phone:[36.8,-3.2,'スマホを眺める'],scroll:[36.8,-5.6,'スマホを見てにっこり'],
   turn:[34,-1,'膝を曲げて寝返り'],side:[34,-1.3,'横向きでひと休み'],recline:[33.5,-1,'肩を返す'],
   back:[31.5,0,'仰向けになる'],roll:[30.5,0,'仰向けでごろごろ'],cuddle:[33.2,0,'まくらを引き寄せる'],
+  peek:[49.8,-1.6,'そっと目を上げる'],look:[49.8,-2.1,'こちらをちらっと見る'],soft:[49.8,-2.6,'目が合って微笑む'],
+  hide:[49.6,-1.3,'赤くなって顔を隠す'],pout:[49.9,-1.7,'ほっぺを膨らませる'],wave:[49.8,-2.1,'小さく手を振る'],
+  shoulder:[50,2.6,'肩に手をあてる'],shrug:[50,3.1,'首を傾けて肩を回す'],exhale:[49.1,8,'息を吐いて肩をほぐす'],
+  smooth:[48.8,1,'ほどいた髪をなでる'],down:[48.8,1.8,'髪を下ろしてくつろぐ'],downBlink:[48.3,-1,'長い髪のままうとうと'],
+  phoneLow:[31.5,0,'仰向けでスマホを持つ'],phoneUp:[31.9,0,'顔の上でスマホを見る'],
+  bonk:[31.5,0,'おでこにスマホが落ちる'],ouch:[31.2,0,'おでこをさする'],
+  murmur:[33,-2,'すやすや寝言を言う'],dream:[33,-2,'夢の中でにっこり'],
+  temple:[50,1.3,'こめかみに手を添える'],comb:[50,.3,'指で前髪をすく'],tuck:[50,.2,'髪を耳にかける'],
+  sleepy:[50,1.2,'眠そうに手を上げる'],rub:[50,-.1,'目をこする'],rubMore:[50.5,-1.9,'首をかしげて目をこする'],
   pillow:[33,-2,'まくらでうとうと'],sleep:[33,-2,'すやすや']
 };
 const images={};
 for(const name of Object.keys(poses)){
   const img=new Image();
   img.decoding='async';
+  if(['sit','peek','look','soft','hand','offer','shy','surprise','blush','rice'].includes(name))img.fetchPriority='high';
   img.src='art/'+name+(name==='idle'?'.gif':'.webp');
   img.decode?.().catch(()=>{});
   images[name]=img;
 }
 let pose='idle', x=.50, facing=1, clock=0, events=[], motion=null, night=false;
 let scene='idle', bubblesUntil=0, lastFrame=0, quiet=false, loveCount=0, lastLove=-1e5, lastDrink=-1e5, lastMeal=-1e5;
-let plan=[], direction=-1, lastLine='', noticeTimer, lastTea=-Infinity, lastTie=-Infinity;
+let lastLine='', noticeTimer, lastTea=-Infinity;
+// This browser remembers a single number. No account, streak or overdue care.
+const bondKey='eiyo.bond.v1';
+function recall(){
+  try{
+    const n=Number(localStorage.getItem(bondKey));
+    if(Number.isInteger(n)&&n>=0&&n<=36)return n;
+  }catch{}
+  return 0;
+}
+let bond=recall(),nextCompany=65000;
+const credited=new Map();
+const closeness=()=>bond>=36?4:bond>=18?3:bond>=8?2:bond>=3?1:0;
+function connect(kind,points=1,cooldown=18000){
+  if(clock-(credited.get(kind)??-Infinity)<cooldown)return;
+  credited.set(kind,clock);
+  bond=Math.min(36,Math.max(bond,recall())+points);
+  try{localStorage.setItem(bondKey,String(bond))}catch{}
+}
+window.addEventListener('storage',event=>{
+  if(event.key===bondKey)bond=recall();
+});
+const heartLines=[
+  ['……なに？',['急に、なに…','…見ないでよ。','顔、赤くないし。'],['えへへ…','…ありがと。']],
+  ['…えっ、私？',['急にやめてよ…','照れるんだけど。'],['…うれしい。','ちょっとだけね。']],
+  ['…くれるの？',['顔、見ないで。','油断した…。'],['……もう一回。','きみも赤いよ。']],
+  ['…待ってた。',['今日も、ずるい。','もう、慣れない。'],['もう少し、ここに。','……手、つなぐ？']],
+  ['…おいで。',['うん、知ってる。','私も言おうとした。'],['……会いたかった。','…わたしも、すき。']]
+];
+const hellos=[
+  ['ん〜、ねむい…','…おつかれ。','ぼーっとしよ。'],
+  ['…また来たの？','お、きみか。','そこ空いてるよ。'],
+  ['あ、おかえり。','一緒に休も。','待ってた、とか…'],
+  ['…顔、見たかった。','今日も隣、空けたよ。','おかえり、こっち。'],
+  ['……会いたかった。','おかえり。隣きて。','ふたりで、だらだら。']
+];
+function greeting(){
+  if(night&&Math.random()<.58)return closeness()<2?['もう、ねむい…','夜ふかし仲間？']:['…眠るまでいて。','おかえり、お疲れ。'];
+  return hellos[closeness()];
+}
+
 const portrait=()=>room.clientWidth<=room.clientHeight;
 function unit(){
   const {clientHeight:h,clientWidth:w}=room;
@@ -59,7 +109,8 @@ function unit(){
   return Math.min(height,w*(portrait()?1.12:.76))*.01;
 }
 const actionKeys=['food','drink','love'];
-const low=p=>['kneel','lower','prop','chin','flat','turn','side','recline','back','roll','reachPhone','phone','scroll','cuddle','pillow','sleep'].includes(p);
+const sleeping=p=>['sleep','dream','murmur'].includes(p);
+const low=p=>sleeping(p)||['phoneLow','phoneUp','bonk','ouch','kneel','lower','prop','chin','flat','turn','side','recline','back','roll','reachPhone','phone','scroll','cuddle','pillow','sleep'].includes(p);
 const tall=p=>['stand','bend','dip','squat','front','pivot','openArms','spread','raise','stretch','lean',...walking].includes(p);
 // Follow the horizontal shift of weight while she unfolds her legs. Vertical
 // movement is drawn in the cels so hands and feet stay on the ground.
@@ -144,6 +195,7 @@ for(let i=0;i<29;i++){
 function after(ms,fn){events.push({when:clock+ms,fn});events.sort((a,b)=>a.when-b.when)}
 function begin(name){
   events=[];motion=null;scene=name;silence();
+  rememberAction(name);
   actor.dataset.scene=name;
   $('effects').replaceChildren();
 }
@@ -199,9 +251,31 @@ join('cheers mug offer',false);
 join('empty hand',false);
 join('tipsy hand',false);
 
+// New idle gestures share the same seated, reclined and sleeping anchors.
+join('sit peek look soft wave');
+join('look hide peek');
+join('look pout sit');
+join('pout blink');
+join('soft shy',false);
+join('soft hide',false);
+join('hand temple comb tuck');
+join('tuck temple',false);
+join('sit sleepy rub rubMore');
+join('rubMore sleepy',false);
+join('sleepy blink');
+join('sit shoulder shrug exhale');
+join('exhale shoulder',false);
+join('loose smooth down downBlink');
+join('smooth gather',false);
+join('roll phoneLow phoneUp');
+join('phoneUp bonk ouch roll',false);
+join('sleep murmur dream sleep');
+
 // Exposure lengths in milliseconds. Pause as she shifts her weight, speed up
 // between contacts, then let the hands, shoulders or ponytail settle last.
 const exposure={
+  peek:145,look:166,soft:158,temple:148,comb:136,shoulder:163,shrug:130,sleepy:156,
+  smooth:170,down:180,phoneLow:225,ouch:265,sleep:205,
   stand:165,bend:125,dip:95,squat:88,sink:85,crouch:100,brace:122,hug:123,sit:139,
   openArms:114,spread:108,raise:134,stretch:165,front:110,pivot:124,step:85,
   palm:155,swivel:122,kneel:108,lower:95,prop:109,chin:130,flat:159,
@@ -254,7 +328,7 @@ function sequence(entries){
     const play=()=>{
       if(typeof frame==='function'){frame();return}
       travel(frame,()=>{
-        if(line!==undefined)say(line,duration);
+        if(line!==undefined)say(typeof line==='function'?line():line,duration);
         if(fx)fx();
         next(i+1);
       });
@@ -289,7 +363,7 @@ function shine(){
   [-18,18,-23,20].forEach((d,i)=>mote('✦',d,26+i*3,i===0?6:4,'#ffb122',i*260,1560,d*.13));
 }
 function doze(){
-  if(pose!=='sleep')return;
+  if(!sleeping(pose))return;
   for(let i=0;i<3;i++)mote('z',-23+i*4.2,25+i*3.6,4.8+i*1.2,night?'#ffd68c':'#695144',i*540,2800,3);
   after(4020,doze);
 }
@@ -297,38 +371,56 @@ function rest(ms,line){
   begin('idle');
   travel('idle',()=>{
     if(line)say(line,Math.min(ms-250,4200));
-    after(ms,advance);
+    after(ms*random(.84,1.36),advance);
   });
 }
+let lastHeartMote=-Infinity;
 function care(key){
-  const interrupted=scene, finishingHair=scene==='hair'&&pose==='pat';
+  const finishingHair=scene==='hair'&&pose==='pat', eyeContact=scene==='gaze'&&['look','soft'].includes(pose);
   const drunk=clock-lastDrink<25000, full=clock-lastMeal<24000;
-  begin(key);
-  if(pose==='sleep')say('…ん？',600);
   const btn=$(key);btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),145);
   if(key==='love'){
-    loveCount=clock-lastLove<25000?loveCount+1:1; lastLove=clock;
-    if(interrupted==='love'&&['surprise','blush','shy'].includes(pose))popHearts(true);
+    loveCount=clock-lastLove<25000?loveCount+1:1;
+    lastLove=clock;
+  }
+  // A second tap adds to the current reaction instead of rewinding the clip.
+  if(scene===key){
+    if(key==='love'&&clock-lastHeartMote>380){
+      lastHeartMote=clock;
+      if(['surprise','shy','blush','look','soft'].includes(pose)){
+        mote('heart',x>.55?16:-16,35,6,'',0,1700,1);
+        if(pose==='blush')say(loveCount>=3?'…わたしも。':'もう、ずるい。',1650);
+      }
+    }
+    if(key==='food'&&['bite','chew','lastBite'].includes(pose))say('…まだ、もぐもぐ。',1400);
+    if(key==='drink'&&pose==='tipsy')say('もう、ふわふわ〜。',1850);
+    return;
+  }
+  begin(key);
+  if(sleeping(pose))say('…ん？',600);
+  if(key==='love'){
+    const level=closeness(),[hello,flustered,smile]=heartLines[level];
+    const first=eyeContact?'…目、合った。':loveCount>1?'…また？':hello;
+    const second=()=>finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':flustered;
+    const third=()=>drunk&&level>=2?'すきぃ…なんてね。':loveCount>=3?'…わたしも。':smile;
     sequence([
-      [0,'surprise',loveCount>1?'…また？':'…えっ？',750,()=>radio.fx('talk')],
-      [740,'shy',finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':['急に、なに…','…見ないでよ。','顔、赤くないし。'],1510,()=>popHearts()],
-      [2340,'blush',loveCount>=3?'…わたしも。':['…うれしい。','えへへ…','…ありがと。'],2900,()=>{popHearts(true);radio.fx('heart')}],
-      [5390,'shy',''],[6630,()=>rest(4600,'…にやけてないし。')]
+      [0,eyeContact||level>=3?'soft':'surprise',first,770,()=>radio.fx('talk')],
+      [780,'shy',second,1490,()=>{connect('heart',2,16000);popHearts()}],
+      [2340,'blush',third,2840,()=>{popHearts(true);radio.fx('heart')}],
+      [5390,'shy',''],[6630,()=>rest(4500,level>=2?['…ここ、いてね。','まだ帰らないで。','…にやけてないし。']:['…にやけてないし。','…顔、あつい。'])]
     ]);
   }else if(key==='food'){
-    lastMeal=clock;
     sequence([
-      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':['いただきます。','…しゃけ？','わ、好きなやつ。'],1450,()=>radio.fx('rice')],
-      [1570,'bite','ぱくっ。',730,()=>radio.fx('snack')],
+      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':closeness()>=2?['半分こ、する？','好きなの覚えてた？']:['いただきます。','…しゃけ？','わ、好きなやつ。'],1450,()=>radio.fx('rice')],
+      [1570,'bite','ぱくっ。',730,()=>{lastMeal=clock;connect('meal',2,24000);radio.fx('snack')}],
       [2420,'chew','もぐもぐ…',2150,shine],
       [3950,'lastBite',''],[4660,'thanks',['おいし。','ごちそうさま。','…しあわせ。'],2300,()=>radio.fx('spark')],
-      [7020,'idle',''],[8370,()=>teaTime(true)]
+      [7020,'idle',''],[8370,()=>clock-lastTea>40000&&Math.random()<.72?teaTime(true):rest(3900,'…お腹いっぱい。')]
     ]);
   }else{
-    lastDrink=clock;
     sequence([
       [0,'cheers',drunk?'もう、ほろほろ…':['おつかれさま〜','かんぱ〜い。'],1620,()=>{radio.fx('toast');shine()}],
-      [1730,'sip','ごく、ごく…',1800],
+      [1730,'sip','ごく、ごく…',1800,()=>{lastDrink=clock}],
       [3630,'empty',''],[4120,'tipsy',['ぷはぁ〜。','…しみるぅ。'],2200,()=>{mote('♪',-17,32,7,'#ee9360',0,2600,-3);radio.fx('spark')}],
       [6200,'tipsy',['よってないってぇ。','なんか、ふわふわ。','…ほっぺ、あつい。'],3250,()=>{mote('♬',-20,34,6,'#ed7f77',0,2100,-2);mote('♪',-16,38,5,'#d78839',800,2700,4)}],
       [10100,'yawn','ふぁ…',1200],[11600,()=>nap(true)]
@@ -365,6 +457,7 @@ function move(){
   if(p>=1){
     motion=null;
     show('w4',m.dir);
+    if(m.called)connect('walk',1,25000);
     const line=m.called?['はい、到着。','ここ、落ち着く。','…呼んだ？']:null;
     after(145,()=>travel('stand',()=>{
       after(340,()=>rest(m.called?5600:3100,line));
@@ -377,25 +470,79 @@ function move(){
   const poseId=f<.22?swing:f<.46?'step':f<.72?contact:'trail';
   show(poseId,m.dir,-.48*(1+Math.cos(2*Math.PI*f)));
 }
-function phone(){
-  begin('phone');
+// The eyes meet briefly at first. As she gets comfortable she holds the
+// gaze and sometimes initiates a little wave. Responding to it is optional.
+function gaze(){
+  begin('gaze');
+  const level=closeness(), smiles=level>=2||Math.random()<.18+.17*level;
+  const pause=Math.round(random(730,1140)+level*225);
   sequence([
-    [0,'flat'],[850,'phone',['ちょっとだけ…','何分たったっけ。','あと１本だけ。'],3200],
-    [3610,'scroll'],[4110,'phone'],[6590,'scroll','…ふふっ。',1700],
-    [7560,'phone'],[10100,'scroll'],[10500,'phone'],[12500,'flat','',0],
-    [13800,'sit'],[14500,()=>glasses(false)]
+    [0,'peek'],[540,'look'],
+    [pause,smiles?'soft':'hide',Math.random()<.6?'':smiles?'…ふふ。':'…見てないし。',1800],
+    [pause+1370,smiles&&level>=3?'wave':smiles?'look':'peek'],
+    [pause+2630,()=>rest(3200)]
   ]);
 }
-function retie(byTap=false){
-  begin('hair');lastTie=clock;
+function bangs(){
+  begin('bangs');
+  sequence([[0,'temple'],[455,'comb'],[1060,'tuck',Math.random()<.4?'前髪、のびた。':'',1950],
+    [1920,'temple'],[2260,()=>rest(3000)]]);
+}
+function rubEyes(){
+  begin('rub');
+  sequence([[0,'sleepy'],[540,'rub'],[870,'rubMore'],[1190,'rub'],[1550,'rubMore'],
+    [2040,'sleepy',Math.random()<.52?['…ねむ。','目、しぱしぱ。']:'',1620],[2670,'blink'],[3160,()=>rest(3700)]]);
+}
+function shoulders(){
+  begin('shoulders');
+  sequence([[0,'shoulder'],[660,'shrug'],[1370,'exhale'],[2030,'shoulder'],
+    [2410,'shrug'],[3060,'exhale',Math.random()<.58?['ふぅ…。','肩、こった。']:'',1860],
+    [3930,'shoulder'],[4360,()=>rest(3500)]]);
+}
+function sulk(){
+  begin('pout');
+  sequence([[0,'look'],[500,'pout',Math.random()<.5?['…むぅ。','べつに。']:'',1650],
+    [2310,'blink'],[2580,()=>rest(3100)]]);
+}
+function mishap(){
+  begin('oops');
+  sequence([[0,'roll'],[570,'phoneLow'],[1650,'phoneUp',['…あと１本。','寝る前に、ね。'],1720],
+    [4010,'bonk','あぅっ。',780,()=>radio.fx('tap')],
+    [4840,'ouch',closeness()>=2?['…なでて。','笑ったでしょ。']:['…いった。','今の、見た？'],2480],
+    [7680,'roll',''],[9200,'side'],[10800,()=>rest(4100)]]);
+}
+function phone(){
+  begin('phone');
+  const longer=Math.random()<.5;
   sequence([
-    [0,'untie',byTap?'…髪、気になる？':['ちょっと、髪…','ゴム、ゆるんだ。'],1960],
+    [0,'flat'],[850,'phone',['ちょっとだけ…','何分たったっけ。','あと１本だけ。'],3100],
+    [3610,'scroll'],[4110,'phone'],[6590,'scroll','…ふふっ。',1490],
+    [7560,'phone'],...(longer?[[10100,'scroll'],[10700,'phone']]:[]),
+    [longer?12500:9400,'flat',''],
+    [longer?13900:10800,()=>{
+      const r=Math.random();
+      if(r<.24&&available('nap'))nap();
+      else if(r<.56)glasses(false);
+      else if(r<.81&&available('rub'))rubEyes();
+      else rest(3900);
+    }]
+  ]);
+}
+function retie(byTap=false,letDown=false){
+  begin('hair');
+  const pause=letDown?Math.round(random(8800,14500)):0;
+  const start=byTap?'…髪、気になる？':letDown?'ちょっと、ほどこ。':['ちょっと、髪…','ゴム、ゆるんだ。'];
+  sequence([
+    [0,'untie',start,1960],
     [770,'loose'],
-    [2250,'gather',''],
-    [2980,'lift'],
-    [3910,'tie',undefined,0,()=>radio.fx('tap')],
-    [4590,'pat',byTap?'…どう？':['よし。','ん、すっきり。'],2060],
-    [6890,()=>rest(3300)]
+    ...(letDown?[[1770,'smooth'],[2760,'down',''],[4790,'downBlink'],[5230,'down'],
+      [6860,'downBlink'],[8590,'down',closeness()>=2?'下ろすのも、あり？':'…らく。',1880],
+      [pause+1410,'smooth','']]:[]),
+    [pause+2250,'gather',''],
+    [pause+2980,'lift'],
+    [pause+3910,'tie',undefined,0,()=>radio.fx('tap')],
+    [pause+4590,'pat',byTap?'…どう？':['よし。','ん、すっきり。'],2060,()=>{if(byTap)connect('hair')}],
+    [pause+6930,()=>rest(3300)]
   ]);
 }
 function glasses(byTap=false){
@@ -403,7 +550,7 @@ function glasses(byTap=false){
   sequence([
     [0,'slipped',byTap?'…ずれてる？':'あれ…',1320],
     [1370,'bridge','',0,()=>radio.fx('tap')],
-    [1980,'adjust',byTap?'…ありがと。':'見えた。',1460],
+    [1980,'adjust',byTap?'…ありがと。':'見えた。',1460,()=>{if(byTap)connect('glasses')}],
     [3600,()=>rest(2850)]
   ]);
 }
@@ -427,58 +574,126 @@ function lounge(){
     [3240,'roll',''],[5090,'side','ごろごろ…',1860],[7260,'roll',''],
     [9130,'flat'],[10850,()=>rest(3500)]]);
 }
+function sleepLine(){
+  return closeness()>=2?['…はんぶんこ。','…いるよぉ。','…好き、かも。','…おむすび。']:['…おかわり。','…あと５分。','…しゃけぇ。','すぅ…むにゃ。'];
+}
 function nap(tipsy=false){
-  begin('nap');const wakeAt=tipsy?14500:night?26300:17500;
+  begin('nap');
+  const wakeAt=Math.round(tipsy?random(14000,18600):night?random(24000,33300):random(15800,21900));
+  const mumble=Math.round(random(6700,8600));
   sequence([
     [0,'pillow',tipsy?'…もう、むりぃ。':['あと５分だけ…','冬眠したい…','ちょっと寝る。'],2900],
-    [3100,'sleep','',0,doze],[wakeAt,'pillow'],[wakeAt+1080,'yawn','ふあぁ…',1500],
+    [3100,'sleep','',0,doze],
+    ...(Math.random()<.72?[[mumble,'murmur',sleepLine,1980],[mumble+840,'dream'],[mumble+2400,'sleep','']]:[]),
+    [wakeAt,'pillow'],[wakeAt+1080,'yawn','ふあぁ…',1500],
     [wakeAt+2980,()=>rest(4300)]
   ]);
 }
 function stroll(){
-  direction=x<.41?1:x>.59?-1:-direction;
-  walk(.5+direction*(portrait()?.064:random(.139,.214)));
+  const side=x<.415?1:x>.585?-1:Math.random()<.5?-1:1;
+  const far=margin();
+  let target=.5+side*random(.105,.235);
+  if(Math.abs(x-.5)>.12&&Math.random()<.35)target=random(.455,.545);
+  walk(clamp(target,far,1-far));
+}
+// Day and night weights, minimum separation (seconds), and the actual action.
+// A small recency history also includes gestures started by the user.
+const habits={
+  gaze:[16,14,25,gaze],bangs:[9,6,49,bangs],shoulders:[7,7,56,shoulders],
+  rub:[6,12,43,rubEyes],pout:[5,4,63,sulk],hair:[11,9,49,()=>retie(false,Math.random()<(night ? .64 : .39))],
+  phone:[12,9,53,phone],walk:[15,10,31,stroll],nap:[8,17,76,nap],roll:[10,10,49,lounge],
+  stretch:[8,5,57,stretch],tea:[8,10,65,teaTime],glasses:[5,4,57,glasses],
+  oops:[4,5,160,mishap]
+};
+const seenAt=new Map(),recent=[];
+function rememberAction(id){
+  if(!Object.prototype.hasOwnProperty.call(habits,id))return;
+  recent.unshift(id);
+  recent.length=Math.min(3,recent.length);
+  seenAt.set(id,clock);
+}
+function available(id){
+  return !recent.includes(id)&&clock-(seenAt.get(id)??-Infinity)>=habits[id][2]*1000;
 }
 function advance(){
-  if(!plan.length){
-    plan=night?[teaTime,nap,stretch,stroll,phone,lounge,stroll,retie]
-              :[phone,stroll,teaTime,lounge,stretch,stroll,nap,retie];
-    if(!night&&Math.random()<.5)[plan[3],plan[4]]=[plan[4],plan[3]];
+  const options=[];
+  let sum=0;
+  for(const [id,[dayWeight,nightWeight,,action]] of Object.entries(habits)){
+    if(!available(id))continue;
+    let weight=night?nightWeight:dayWeight;
+    const age=clock-(seenAt.get(id)??-45000);
+    weight*=1+Math.min(age/125000,2.2);
+    if(id==='gaze')weight*=1+closeness()*.15;
+    if(!seenAt.size&&['gaze','bangs','shoulders','hair','rub','pout'].includes(id))weight*=3;
+    if(id==='nap'&&recent[0]==='rub')weight*=2.5;
+    if(id==='stretch'&&recent[0]==='nap')weight*=3;
+    if(id==='tea'&&recent[0]==='walk')weight*=1.7;
+    if(id==='walk'&&recent[0]==='stretch')weight*=2;
+    sum+=weight;
+    options.push({end:sum,action});
   }
-  const fn=plan.shift();
-  // Avoid repeating a gesture immediately after a tap or a meal.
-  if((fn===teaTime&&clock-lastTea<63000)||(fn===retie&&clock-lastTie<46000))return advance();
-  fn();
+  const draw=Math.random()*sum;
+  const chosen=options.find(o=>draw<o.end);
+  if(chosen)chosen.action();
+  else rest(3800);
 }
 function chat(){
   radio.fx('talk');
   if(scene==='walk'||scene==='stretch'||(scene==='idle'&&!atRest())){
     say(scene==='walk'?'てくてく…':scene==='stretch'?'ん〜っ。':'よいしょ。',1100);return;
   }
+  if(scene==='gaze'){
+    const familiar=closeness()>=2;
+    connect('gaze',2);
+    begin('talk');
+    sequence(familiar?
+      [[0,'soft','…気づいた？',1270],[1550,'wave','こっち、おいで。',1960],[3890,()=>rest(3400)]]:
+      [[0,'hide','…見てた？',1780],[2100,'peek',''],[2800,()=>rest(3400)]]);
+    return;
+  }
   if(scene==='hair'){
     if(pose==='pat'){care('love');return}
+    if(['down','smooth','downBlink'].includes(pose)){
+      connect('hair');say(closeness()>=2?'…こっちも好き？':'たまには、ね。',2150);return;
+    }
     say(pose==='lift'||pose==='gather'?'…んむ。':'ちょっと待って。',1250);return;
   }
   if(scene==='tea'){say(pose==='tea'?'…あつっ。':'きみも飲む？',1960);return}
   if(scene==='glasses'){say('ちゃんと見えてるよ。',1850);return}
-  if(pose==='sleep'||pose==='pillow'){
+  if(scene==='nap'&&(sleeping(pose)||pose==='pillow')){
     begin('nap');
-    sequence([[0,'pillow','…あと５分。',2500],[2700,'sleep','',0,doze],[12800,()=>rest(4800,'…おはよ。')]]);return;
+    if(sleeping(pose)){
+      sequence([[0,'murmur',sleepLine,1910],[910,'dream'],[2280,'sleep','',0,doze],[11500,()=>rest(4800,'…おはよ。')]]);
+    }else{
+      sequence([[0,'pillow','…あと５分。',2500],[2700,'sleep','',0,doze],[12800,()=>rest(4800,'…おはよ。')]]);
+    }
+    return;
   }
   if(scene==='drink'&&pose==='tipsy'){say(['しらふ、だよぉ。','…んふふ。'],2550);popHearts();return}
   if(actionKeys.includes(scene)){say(({food:'…ひとくちいる？',love:'も、もうっ…',drink:'おつかれ〜。'})[scene],2300);if(scene==='love')popHearts();return}
-  if(scene==='phone'){say('…のぞいた？',2600);return}
-  if(scene==='roll'){say('ここ、あいてるよ。',2800);return}
+  if(scene==='roll'&&pose==='roll'){mishap();return}
+  const reactions={phone:'…のぞいた？',roll:'ここ、あいてるよ。',oops:pose==='ouch'?'…いたかった。':'あっ、ちょっと。',bangs:'はねてる？',rub:'…起きてるよ。',pout:'むぅ〜。',shoulders:'…肩、貸して。'};
+  if(reactions[scene]){say(reactions[scene],2150);connect('chat');return}
+  const level=closeness();
+  connect('chat');
   begin('talk');
-  sequence([[0,'surprise','ん？',870],
-    [950,'idle',['さあね…','きみも休めば？','そこ、座る？','今日もおつかれ。','…なんか用？','ぼーっとしてた。'],3350],
-    [5280,()=>rest(3600)]]);
+  const answers=[
+    ['さあね…','…なんか用？','ぼーっとしてた。'],
+    ['きみも休めば？','そこ、座る？','今日もおつかれ。'],
+    ['もうちょい、こっち。','休憩、付き合うよ。','今日も会えたね。'],
+    ['きみの隣、眠くなる。','くっついて、いい？','今日も隣がいい。'],
+    ['私から呼ぼうとした。','…ここ、特等席。','いるだけでいいよ。']
+  ];
+  sequence([[0,'look','ん？',820],
+    [965,level>=2?'soft':Math.random()<.42?'pout':'peek',answers[level],3150],
+    [4290,()=>rest(3200)]]);
 }
 function tick(t){
   if(document.hidden){lastFrame=0;return}
   t=performance.now();
   if(lastFrame)clock+=t-lastFrame;
   lastFrame=t;
+  if(clock>=nextCompany){nextCompany=clock+150000;if(bond<36)connect("together")}
   while(events.length&&events[0].when<=clock){events.shift().fn()}
   if(motion)move();
   if(bubblesUntil&&clock>=bubblesUntil)silence();
@@ -505,7 +720,7 @@ function touchPet(e){
   if(e.detail&&atRest()){
     const b=sprite.getBoundingClientRect();
     const u=(e.clientX-b.left)/b.width, v=(e.clientY-b.top)/b.height;
-    if(v<.35||(u>.73&&v<.69)){retie(true);return}
+    if(v<.35||(u>.73&&v<.69)){retie(true,u>.73&&v<.69);return}
     if(u>.09&&u<.72&&v>=.37&&v<.55){glasses(true);return}
   }
   chat();
@@ -513,7 +728,7 @@ function touchPet(e){
 $('pet').addEventListener('click',touchPet);
 for(const key of actionKeys)$(key).addEventListener('click',()=>care(key));
 $('time').addEventListener('click',()=>{
-  setNight(!night);settings.night=night;plan=[];radio.fx(night?'moon':'sun');
+  setNight(!night);settings.night=night;radio.fx(night?'moon':'sun');
   if(scene==='idle')say(night?'もう夜かぁ。':'まぶし…',2600);
 });
 $('audio').addEventListener('click',async()=>{
@@ -554,8 +769,14 @@ window.addEventListener('resize',()=>{
   if(balloon.classList.contains('saying'))fitBalloon();
 });
 function arrive(){
-  position(.5);show('idle');say(night?'もう、ねむい…':'ん〜、ねむい…',4280);
-  sequence([[4460,'blink',''],[4700,'sit'],[5290,retie]]);
+  position(.5);show('idle');
+  const welcome=closeness()>=2&&Math.random()<.68;
+  const pause=Math.round(random(3700,5350));
+  if(welcome)sequence([[250,'look'],[690,'wave',greeting,2540],[3290,'idle',''],[pause,advance]]);
+  else{
+    say(greeting(),pause-680);
+    sequence([[pause-580,'blink',''],[pause-350,'sit'],[pause,advance]]);
+  }
   frameId=requestAnimationFrame(tick);
 }
 arrive();
