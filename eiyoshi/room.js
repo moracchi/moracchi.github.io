@@ -109,7 +109,11 @@ function connect(kind,points=1,cooldown=18000){
   try{localStorage.setItem(bondKey,String(bond))}catch{}
 }
 window.addEventListener('storage',event=>{
-  if(event.key===bondKey)bond=recall();
+  if(event.key!==bondKey&&event.key!==null)return;
+  const saved=recall();
+  if(!saved&&bond)clearBondState();
+  bond=saved;
+  if(prefs.open)renderBond();
 });
 const heartLines=[
   ['……なに？',['急に、なに…','…見ないでよ。','顔、赤くないし。'],['えへへ…','…ありがと。']],
@@ -205,8 +209,12 @@ function say(line,ms=3400){
 }
 function silence(){balloon.classList.remove('saying');balloon.setAttribute('aria-hidden','true');bubblesUntil=0}
 function notice(line,ms=2100){
-  clearTimeout(noticeTimer);$('notice').textContent=line;$('notice').classList.add('show');
-  noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),ms);
+  const box=$('notice');
+  clearTimeout(noticeTimer);box.textContent=line;box.classList.add('show');
+  noticeTimer=setTimeout(()=>{
+    box.classList.remove('show');
+    noticeTimer=setTimeout(()=>{box.textContent=''},300);
+  },ms);
 }
 function setToggle(id,value,labels){
   const el=$(id);el.setAttribute('aria-pressed',String(value));
@@ -783,7 +791,7 @@ function chat(){
     [4290,()=>rest(3200)]]);
 }
 function syncClock(){
-  if(document.hidden){lastFrame=0;return}
+  if(document.hidden||prefs.open){lastFrame=0;return}
   const t=performance.now();
   if(lastFrame)clock+=t-lastFrame;
   lastFrame=t;
@@ -794,7 +802,7 @@ document.addEventListener('click',syncClock,true);
 document.addEventListener('keydown',syncClock,true);
 function tick(){
   syncClock();
-  if(document.hidden)return;
+  if(document.hidden||prefs.open)return;
   if(clock>=nextCompany){nextCompany=clock+150000;if(bond<36)connect("together")}
   while(events.length&&events[0].when<=clock){events.shift().fn()}
   if(motion)move();
@@ -805,10 +813,11 @@ function tick(){
   else timerId=setTimeout(tick,Math.min(94,remaining-114));
 }
 let frameId,timerId;
-document.addEventListener('visibilitychange',()=>{
+function updateClock(){
   cancelAnimationFrame(frameId);clearTimeout(timerId);lastFrame=0;
-  if(!document.hidden)frameId=requestAnimationFrame(tick);
-});
+  if(!document.hidden&&!prefs.open)frameId=requestAnimationFrame(tick);
+}
+document.addEventListener('visibilitychange',updateClock);
 $('floor').addEventListener('click',e=>{
   if(!room.clientWidth||!room.clientHeight)return;
   const edge=margin(),target=clamp(e.clientX/room.clientWidth,edge,1-edge);
@@ -840,8 +849,9 @@ $('audio').addEventListener('click',async()=>{
   try{setAudio(await radio.toggle())}catch{setAudio(false);notice('この端末では音を再生できません')}
 });
 function watch(on){
+  cancelHold();
   quiet=on;room.classList.toggle('watching',on);$('restore').hidden=!on;
-  for(const el of [$('care'),$('tools'),$('pet')])el.inert=on;
+  for(const el of [$('care'),$('tools'),$('pet'),logo])el.inert=on;
   if(on){
     notice('画面をタップするとボタンが戻ります',2800);
     if(document.fullscreenEnabled&&room.requestFullscreen){
@@ -859,6 +869,7 @@ $('watch').addEventListener('click',()=>watch(true));
 $('restore').addEventListener('click',()=>watch(false));
 document.addEventListener('fullscreenchange',()=>{if(quiet&&!document.fullscreenElement)watch(false)});
 document.addEventListener('keydown',e=>{
+  if(prefs.open)return;
   if(e.key==='Escape'&&quiet){watch(false);return}
   if(quiet||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!atRest())return;
   switch(e.key.toLowerCase()){
@@ -898,4 +909,88 @@ function arrive(){
   }
   frameId=requestAnimationFrame(tick);
 }
+// A long press keeps settings out of the normal room controls.
+const logo=$('logo'),prefs=$('prefs');
+let hold=null;
+function cancelHold(){
+  if(!hold)return;
+  clearTimeout(hold.timer);
+  hold=null;
+  logo.classList.remove('holding');
+}
+function startHold(id,x,y){
+  if(hold||quiet||document.hidden||prefs.open)return;
+  logo.classList.add('holding');
+  hold={id,x,y,timer:setTimeout(()=>{
+    cancelHold();
+    if(quiet||document.hidden||prefs.open)return;
+    renderBond();
+    confirmMode(false);
+    prefs.showModal();
+    updateClock();
+  },5000)};
+}
+logo.addEventListener('contextmenu',e=>e.preventDefault());
+logo.addEventListener('pointerdown',e=>{
+  if(e.button!==0||!e.isPrimary)return;
+  logo.setPointerCapture(e.pointerId);
+  startHold(e.pointerId,e.clientX,e.clientY);
+});
+logo.addEventListener('pointermove',e=>{
+  if(hold?.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>22)cancelHold();
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']){
+  logo.addEventListener(type,e=>{if(hold?.id===e.pointerId)cancelHold()});
+}
+document.addEventListener('pointerdown',cancelHold,true);
+logo.addEventListener('keydown',e=>{
+  if(e.key===' '||e.key==='Enter'){
+    e.preventDefault();
+    if(!e.repeat)startHold(e.key);
+  }
+});
+logo.addEventListener('keyup',e=>{if(hold?.id===e.key)cancelHold()});
+logo.addEventListener('blur',cancelHold);
+window.addEventListener('blur',cancelHold);
+window.addEventListener('pagehide',cancelHold);
+document.addEventListener('visibilitychange',cancelHold);
+
+function renderBond(){
+  $('points').textContent=String(bond);
+  $('bondFill').style.width=bond/36*100+'%';
+  $('relationship').textContent=['そっけない','少し打ち解ける','親しくなる','甘え始める','好感度MAX'][closeness()];
+}
+function confirmMode(confirming){
+  $('prefsHome').hidden=confirming;
+  $('confirmReset').hidden=!confirming;
+  $('resetError').hidden=true;
+  $('prefsTitle').textContent=confirming?'好感度をリセットしますか？':'ひみつの設定';
+  prefs.scrollTop=0;
+  if(prefs.open)$(confirming?'cancelReset':'askReset').focus();
+}
+function clearBondState(){
+  bond=0;
+  credited.clear();
+  nextCompany=clock+65000;
+  lastLove=-Infinity;loveCount=0;
+  // Drop any queued affectionate lines and points from the old interaction.
+  rest(4200);
+}
+$('closePrefs').addEventListener('click',()=>prefs.close());
+$('askReset').addEventListener('click',()=>confirmMode(true));
+$('cancelReset').addEventListener('click',()=>confirmMode(false));
+prefs.addEventListener('cancel',e=>{
+  if(!$('confirmReset').hidden){e.preventDefault();confirmMode(false)}
+});
+prefs.addEventListener('close',updateClock);
+$('refreshRoom').addEventListener('click',()=>location.reload());
+$('resetBond').addEventListener('click',()=>{
+  if(!prefs.open||$('confirmReset').hidden)return;
+  try{localStorage.removeItem(bondKey)}
+  catch{$('resetError').hidden=false;return}
+  clearBondState();
+  renderBond();
+  prefs.close();
+  notice('好感度を0に戻しました');
+});
 arrive();

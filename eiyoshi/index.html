@@ -11,11 +11,11 @@
   <link rel="apple-touch-icon" href="art/apple.png">
   <link rel="preload" as="image" href="art/morning.webp">
   <link rel="preload" as="image" href="art/idle.gif">
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
   <script src="./sound.js?v=5" defer></script>
   <link rel="preload" href="art/untie.webp" as="image">
   <link rel="preload" href="art/loose.webp" as="image">
-  <script src="./room.js?v=5" defer></script>
+  <script src="./room.js?v=6" defer></script>
 </head>
 <body>
 <main id="room" aria-label="えいよーしのお部屋">
@@ -48,7 +48,7 @@
     <div id="balloon" class="saying" aria-live="polite" aria-atomic="true"><span id="words">ん〜、ねむい…</span></div>
     <div id="effects" aria-hidden="true"></div>
   </div>
-  <h1 class="interface"><img src="art/title.webp" width="900" height="266" alt="えいよーし"></h1>
+  <h1 class="interface"><button id="logo" type="button" aria-haspopup="dialog" aria-controls="prefs" aria-description="5秒間長押しで設定を開きます"><img src="art/title.webp" width="900" height="266" alt="えいよーし"></button></h1>
   <section id="tools" class="interface" aria-label="お部屋の設定">
     <button type="button" id="audio" aria-label="音を出す" title="音を出す" aria-pressed="false">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -81,5 +81,33 @@
   <button type="button" id="restore" hidden aria-label="ボタンを表示する"></button>
   <div id="notice" role="status"></div>
 </main>
+<dialog id="prefs" aria-labelledby="prefsTitle">
+  <header>
+    <h2 id="prefsTitle">ひみつの設定</h2>
+    <button type="button" id="closePrefs" aria-label="閉じる" autofocus>×</button>
+  </header>
+  <div id="prefsHome">
+    <div class="bondCard">
+      <img src="art/heart.webp" alt="">
+      <div class="bondDetails">
+        <div class="bondLine"><strong>好感度</strong><span><b id="points">0</b> / 36</span></div>
+        <div class="bondTrack" aria-hidden="true"><div id="bondFill"></div></div>
+        <div id="relationship"></div>
+      </div>
+    </div>
+    <div class="prefsActions">
+      <button type="button" id="refreshRoom">再読み込み</button>
+      <button type="button" id="askReset">好感度をリセット</button>
+    </div>
+  </div>
+  <div id="confirmReset" hidden>
+    <p id="resetText">このブラウザの「えいよーし」の好感度だけを0に戻します。元には戻せません。</p>
+    <p id="resetError" role="alert" hidden>保存データを変更できませんでした。</p>
+    <div class="prefsActions">
+      <button type="button" id="resetBond" aria-describedby="resetText">0に戻す</button>
+      <button type="button" id="cancelReset">キャンセル</button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>
