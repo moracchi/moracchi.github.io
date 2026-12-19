@@ -150,3 +150,43 @@ h1 img{width:100%;height:auto}
   #actor.low .shadow{width:75vw}
 }
 @media(prefers-reduced-motion:reduce){#dust,#glow{display:none}#actor #pet{animation:none}*{transition-duration:.02s!important}}
+/* Small hand-drawn accents are anchored to the mug, the hair tie and the lens. */
+.details{position:absolute;inset:0;pointer-events:none}
+.details svg{position:absolute;display:none;overflow:visible;stroke-linecap:round;fill:none}
+.steam{width:calc(6.5 * var(--unit));left:calc(-7.7 * var(--unit));bottom:calc(20.2 * var(--unit));stroke:#fffefa;stroke-width:5.2;opacity:.75;filter:blur(.08vh)}
+[data-scene=tea] .steam{display:block;transition:opacity .24s}
+[data-pose=tea] .steam{opacity:0}
+.steam path{stroke-dasharray:52 150;animation:steamRise 2.45s infinite linear}
+.steam path:nth-child(2){animation-delay:-1.35s}
+.steam path:nth-child(3){animation-delay:-.63s}
+@keyframes steamRise{
+  0%{stroke-dashoffset:58;opacity:0;transform:translateX(0)}
+  30%{opacity:.83}
+  65%{opacity:.5;transform:translateX(-5px)}
+  100%{stroke-dashoffset:-122;opacity:0;transform:translateX(3px)}
+}
+.swish{width:calc(7.1 * var(--unit));left:calc(6.4 * var(--unit));bottom:calc(45.3 * var(--unit));stroke:#69381f;stroke-width:6;filter:drop-shadow(0 .23vh .07vh #ffefdb)}
+[data-pose=lift] .swish,[data-pose=pat] .swish{display:block}
+.swish path{stroke-dasharray:70;stroke-dashoffset:70;animation:whisk .69s ease-out forwards}
+.swish path+path{animation-delay:.08s}
+@keyframes whisk{0%{opacity:0;stroke-dashoffset:70}25%{opacity:1}49%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:-66}}
+.details .glint{width:calc(5 * var(--unit));left:calc(-13 * var(--unit));bottom:calc(26 * var(--unit));stroke:#eeac47;stroke-width:2;fill:#fffef1}
+[data-pose=adjust] .glint{display:block;animation:lensShine .8s ease-out both}
+@keyframes lensShine{
+  0%{transform:scale(.15) rotate(-28deg);opacity:0}
+  27%{transform:scale(1.12) rotate(0);opacity:1}
+  100%{transform:scale(.28) rotate(45deg);opacity:0}
+}
+#actor[data-pose=tie] #pet{animation:tug .59s ease-out}
+@keyframes tug{
+  0%,100%{transform:translateX(-50%)}
+  24%{transform:translate(-50%,-.48vh)}
+  58%{transform:translate(-50%,.13vh)}
+}
+@media(orientation:landscape){
+  #actor[data-scene=hair] #balloon:not(.flip){left:calc(17.9 * var(--unit))}
+}
+@media(prefers-reduced-motion:reduce){
+  .details{display:none}
+  #actor[data-pose=tie] #pet{animation:none}
+}

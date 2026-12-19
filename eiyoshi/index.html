@@ -11,9 +11,11 @@
   <link rel="apple-touch-icon" href="art/apple.png">
   <link rel="preload" as="image" href="art/morning.webp">
   <link rel="preload" as="image" href="art/idle.gif">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
   <script src="./sound.js" defer></script>
-  <script src="./room.js" defer></script>
+  <link rel="preload" href="art/untie.webp" as="image">
+  <link rel="preload" href="art/loose.webp" as="image">
+  <script src="./room.js?v=2" defer></script>
 </head>
 <body>
 <main id="room" aria-label="えいよーしのお部屋">
@@ -26,9 +28,23 @@
   <div id="floor" aria-hidden="true"></div>
   <div id="actor" data-pose="idle">
     <div class="shadow"></div>
-    <button id="pet" aria-label="えいよーしに話しかける" type="button">
+    <button id="pet" aria-label="えいよーしに話しかける" aria-keyshortcuts="H G T" aria-description="座っているときに、髪をタップするかHキーで結び直し、メガネをタップするかGキーでかけ直し。Tキーでお茶の時間。" type="button">
       <img id="sprite" src="art/idle.gif" width="366" height="495" alt="膝を抱えてひと休み">
     </button>
+    <div class="details" aria-hidden="true">
+      <svg class="steam" viewBox="0 0 80 100">
+        <path d="M22 97C1 73 46 61 23 35Q10 20 22 6"/>
+        <path d="M48 96C20 70 72 44 45 12"/>
+        <path d="M65 98C49 79 83 68 66 39"/>
+      </svg>
+      <svg class="swish" viewBox="0 0 70 52">
+        <path d="M5 37Q13 6 44 5"/>
+        <path d="M21 45Q32 17 62 20"/>
+      </svg>
+      <svg class="glint" viewBox="0 0 50 50">
+        <path d="M25 1Q27 23 48 25Q27 28 25 49Q22 27 2 25Q23 22 25 1" />
+      </svg>
+    </div>
     <div id="balloon" class="saying" aria-live="polite" aria-atomic="true"><span id="words">ん〜、ねむい…</span></div>
     <div id="effects" aria-hidden="true"></div>
   </div>

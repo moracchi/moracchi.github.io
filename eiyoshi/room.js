@@ -12,6 +12,12 @@ const settings={
 // Height in room units, alignment correction, accessible description.
 const poses={
   idle:[50,0,'膝を抱えてひと休み'],sit:[50,0,'ひと休み'],blink:[50,0,'うとうと'],
+  // The ponytail changes the silhouette. Keep her feet in the same spot on the rug.
+  untie:[49.7,2.8,'髪ゴムに手をかける'],loose:[48.1,1.3,'長い髪をほどく'],
+  gather:[48.2,1.9,'髪ゴムをくわえて髪を集める'],lift:[49.5,7.7,'両手で髪を持ち上げる'],
+  tie:[48,8.6,'ポニーテールをきゅっと結ぶ'],pat:[49.7,6.4,'結び目を押さえてにっこり'],
+  slipped:[50,.45,'メガネがずり落ちる'],bridge:[50,.45,'指でメガネを押し上げる'],adjust:[50,.45,'メガネの位置を直す'],
+  cup:[50,.45,'両手でマグカップを包む'],tea:[50,.45,'温かいお茶をひとくち'],warm:[50,.45,'ほっとして微笑む'],
   yawn:[50,0,'あくび'],surprise:[49.5,0,'びっくり'],shy:[50,0,'目をそらして赤くなる'],blush:[50,0,'両手でほっぺを包んでにっこり'],
   rice:[50,0,'おにぎりを受け取る'],bite:[50,0,'ひとくち食べる'],chew:[50,0,'もぐもぐ'],
   cheers:[50,-6,'ビールで乾杯'],sip:[50,-3,'ビールをごくごく'],tipsy:[50,0,'ほろ酔いでゆらゆら'],
@@ -28,7 +34,7 @@ for(const name of Object.keys(poses)){
 }
 let pose='idle', x=.50, facing=1, clock=0, events=[], motion=null, night=false;
 let scene='idle', bubblesUntil=0, lastFrame=0, quiet=false, loveCount=0, lastLove=-1e5, lastDrink=-1e5, lastMeal=-1e5;
-let plan=[], direction=-1, lastLine='', noticeTimer;
+let plan=[], direction=-1, lastLine='', noticeTimer, lastTea=-Infinity, lastTie=-Infinity;
 const unit=()=>Math.min(room.clientHeight,room.clientWidth*(room.clientHeight>room.clientWidth?1.12:.76))*.01;
 const portrait=()=>room.clientWidth<=room.clientHeight;
 const actionKeys=['food','drink','love'];
@@ -41,7 +47,7 @@ function position(at){
 }
 function fitBalloon(){
   balloon.style.marginLeft='';balloon.style.marginRight='';balloon.style.marginBottom='';
-  const flip=x>.55;
+  const flip=x>(scene==='hair'?.46:.55);
   balloon.classList.toggle('flip',flip);
   const box=balloon.getBoundingClientRect(),width=room.clientWidth;
   const pad=Math.max(12,width*.028);
@@ -108,6 +114,7 @@ for(let i=0;i<29;i++){
 function after(ms,fn){events.push({when:clock+ms,fn});events.sort((a,b)=>a.when-b.when)}
 function begin(name){
   events=[];motion=null;scene=name;silence();
+  actor.dataset.scene=name;
   $('effects').replaceChildren();
 }
 function sequence(entries){
@@ -161,7 +168,8 @@ function wake(){
   return [];
 }
 function care(key){
-  const interrupted=scene, start=wake(), t=start.length>1?(start[0][1]==='pillow'?950:520):start.length?260:0;
+  const interrupted=scene, finishingHair=scene==='hair'&&pose==='pat', start=wake();
+  const t=start.length>1?(start[0][1]==='pillow'?950:520):start.length?260:0;
   const drunk=clock-lastDrink<25000, full=clock-lastMeal<24000;
   begin(key);sequence(start);
   const btn=$(key);btn.classList.add('pressed');setTimeout(()=>btn.classList.remove('pressed'),145);
@@ -170,7 +178,7 @@ function care(key){
     if(interrupted==='love')popHearts(true);
     sequence([
       [t,'surprise',loveCount>1?'…また？':'…えっ？',750,()=>radio.fx('talk')],
-      [t+740,'shy',drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':['急に、なに…','…見ないでよ。','顔、赤くないし。'],1510,()=>popHearts()],
+      [t+740,'shy',finishingHair?'…似合ってる？':drunk?'お酒のせいだし。':loveCount>1?'ちょ、ずるい…':['急に、なに…','…見ないでよ。','顔、赤くないし。'],1510,()=>popHearts()],
       [t+2340,'blush',loveCount>=3?'…わたしも。':['…うれしい。','えへへ…','…ありがと。'],2900,()=>{popHearts(true);radio.fx('heart')}],
       [t+5390,'shy',''],[t+6630,()=>rest(4600,'…にやけてないし。')]
     ]);
@@ -181,7 +189,7 @@ function care(key){
       [t+1570,'bite','ぱくっ。',730,()=>radio.fx('snack')],
       [t+2420,'chew','もぐもぐ…',2150,shine],
       [t+4820,'blush',['おいし。','ごちそうさま。','…しあわせ。'],2300,()=>radio.fx('spark')],
-      [t+7350,()=>rest(3000)]
+      [t+7350,'idle',''],[t+8630,()=>teaTime(true)]
     ]);
   }else{
     lastDrink=clock;
@@ -222,7 +230,39 @@ function phone(){
   sequence([
     [0,'flat'],[850,'phone',['ちょっとだけ…','何分たったっけ。','あと１本だけ。'],3200],
     [3610,'scroll'],[4110,'phone'],[6590,'scroll','…ふふっ。',1700],
-    [7560,'phone'],[10100,'scroll'],[10500,'phone'],[12500,'flat','',0],[14100,()=>rest(4100)]
+    [7560,'phone'],[10100,'scroll'],[10500,'phone'],[12500,'flat','',0],
+    [13800,'sit'],[14500,()=>glasses(false)]
+  ]);
+}
+function retie(byTap=false){
+  begin('hair');lastTie=clock;
+  sequence([
+    [0,'untie',byTap?'…髪、気になる？':['ちょっと、髪…','ゴム、ゆるんだ。'],1960],
+    [770,'loose'],
+    [2250,'gather',''],
+    [2980,'lift'],
+    [3910,'tie',undefined,0,()=>radio.fx('tap')],
+    [4590,'pat',byTap?'…どう？':['よし。','ん、すっきり。'],2060],
+    [6930,()=>rest(3300)]
+  ]);
+}
+function glasses(byTap=false){
+  begin('glasses');
+  sequence([
+    [0,'slipped',byTap?'…ずれてる？':'あれ…',1320],
+    [1370,'bridge','',0,()=>radio.fx('tap')],
+    [1980,'adjust',byTap?'…ありがと。':'見えた。',1460],
+    [3600,()=>rest(2850)]
+  ]);
+}
+function teaTime(afterMeal=false){
+  begin('tea');lastTea=clock;
+  sequence([
+    [0,'cup',afterMeal?'食後のお茶〜。':night?'あったまろ。':['お茶にしよ。','ひと休み。'],2200],
+    [2550,'tea',''],
+    [4100,'warm',['はぁ〜…','…ほっとする。','おいし。'],2040],
+    [6580,'cup',''],[7980,'tea'],[9160,'warm',undefined,0,()=>mote('♪',-16,29,5.3,'#dc9554',0,1850,-3)],
+    [11040,()=>rest(2850)]
   ]);
 }
 function stretch(){
@@ -248,13 +288,23 @@ function stroll(){
 }
 function advance(){
   if(!plan.length){
-    plan=night?[nap,stretch,stroll,phone,lounge,stroll]:[phone,stroll,lounge,stretch,stroll,nap];
-    if(!night&&Math.random()<.5)[plan[2],plan[3]]=[plan[3],plan[2]];
+    plan=night?[teaTime,nap,stretch,stroll,phone,lounge,stroll,retie]
+              :[phone,stroll,teaTime,lounge,stretch,stroll,nap,retie];
+    if(!night&&Math.random()<.5)[plan[3],plan[4]]=[plan[4],plan[3]];
   }
-  const fn=plan.shift();fn();
+  const fn=plan.shift();
+  // Avoid repeating a gesture immediately after a tap or a meal.
+  if((fn===teaTime&&clock-lastTea<63000)||(fn===retie&&clock-lastTie<46000))return advance();
+  fn();
 }
 function chat(){
   radio.fx('talk');
+  if(scene==='hair'){
+    if(pose==='pat'){care('love');return}
+    say(pose==='lift'||pose==='gather'?'…んむ。':'ちょっと待って。',1250);return;
+  }
+  if(scene==='tea'){say(pose==='tea'?'…あつっ。':'きみも飲む？',1960);return}
+  if(scene==='glasses'){say('ちゃんと見えてるよ。',1850);return}
   if(pose==='sleep'||pose==='pillow'){
     begin('nap');show('pillow');say('…あと５分。',2500);
     after(2700,()=>{silence();show('sleep');doze()});after(12800,()=>rest(4800,'…おはよ。'));return;
@@ -290,7 +340,19 @@ $('floor').addEventListener('click',e=>{
   room.append(ring);setTimeout(()=>ring.remove(),770);
   radio.fx('tap');walk(target,true);
 });
-$('pet').addEventListener('click',chat);
+// The top of her head and the ponytail are touch targets when she is sitting.
+// Keep the usual talk action for all other taps and keyboard activation.
+function atRest(){return scene==='idle'||scene==='talk'}
+function touchPet(e){
+  if(e.detail&&atRest()){
+    const b=sprite.getBoundingClientRect();
+    const u=(e.clientX-b.left)/b.width, v=(e.clientY-b.top)/b.height;
+    if(v<.35||(u>.73&&v<.69)){retie(true);return}
+    if(u>.09&&u<.72&&v>=.37&&v<.55){glasses(true);return}
+  }
+  chat();
+}
+$('pet').addEventListener('click',touchPet);
 for(const key of actionKeys)$(key).addEventListener('click',()=>care(key));
 $('time').addEventListener('click',()=>{
   setNight(!night);settings.night=night;plan=[];radio.fx(night?'moon':'sun');
@@ -315,14 +377,22 @@ function watch(on){
 $('watch').addEventListener('click',()=>watch(true));
 $('restore').addEventListener('click',()=>watch(false));
 document.addEventListener('fullscreenchange',()=>{if(quiet&&!document.fullscreenElement)watch(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&quiet)watch(false)});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&quiet){watch(false);return}
+  if(quiet||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!atRest())return;
+  switch(e.key.toLowerCase()){
+    case 'h':retie(true);break;
+    case 'g':glasses(true);break;
+    case 't':teaTime();break;
+  }
+});
 window.addEventListener('resize',()=>{
   position(x);if(motion&&portrait())motion.to=clamp(motion.to,.433,.567);
   if(balloon.classList.contains('saying'))fitBalloon();
 });
 function arrive(){
-  position(.5);show('idle');say(night?'もう、ねむい…':'ん〜、ねむい…',5850);
-  sequence([[6200,'yawn','ふぁ〜…',1720],[8270,'blink',''],[8940,'idle'],[10600,advance]]);
+  position(.5);show('idle');say(night?'もう、ねむい…':'ん〜、ねむい…',4280);
+  sequence([[4460,'blink',''],[4700,'sit'],[5290,retie]]);
   frameId=requestAnimationFrame(tick);
 }
 arrive();
