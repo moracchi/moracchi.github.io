@@ -17,17 +17,42 @@ const AudioBox=(()=>{
    if(!state.sound||!ctx)return;
    const osc=ctx.createOscillator(),env=ctx.createGain(),t=ctx.currentTime+delay;
    osc.type=type;osc.frequency.setValueAtTime(hz,t);if(to)osc.frequency.exponentialRampToValueAtTime(to,t+dur);
-   env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(vol,t+.006);env.gain.exponentialRampToValueAtTime(.0001,t+dur);
+   env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(current?vol*.58:vol,t+.006);env.gain.exponentialRampToValueAtTime(.0001,t+dur);
    osc.connect(env);env.connect(master);osc.start(t);osc.stop(t+dur+.02)
  }
- function say(words,rate=1.24,pitch=1.32){
-   if(!('speechSynthesis' in window))return;
+ // Keep a reference to each utterance until its end/error event. A watchdog
+ // releases the game on devices that never report speech completion.
+ let current=null;
+ function stop(){
+   if(!current)return;
+   const active=current;
+   try{window.speechSynthesis.cancel()}catch{}
+   active.finish()
+ }
+ function idle(){return current?current.done:Promise.resolve()}
+ function say(words,pitch=1.2){
+   if(!words||state.sound!==2||!window.speechSynthesis||typeof SpeechSynthesisUtterance==='undefined')return Promise.resolve();
+   if(current)return idle().then(()=>say(words,pitch));
+   let started,finished;
+   const ready=new Promise(r=>started=r),done=new Promise(r=>finished=r);
+   let failSafe,onsetLimit;
+   const line={done,finish(){
+     if(current!==line)return;
+     clearTimeout(failSafe);clearTimeout(onsetLimit);
+     current=null;started();finished()
+   }};
+   current=line;
    try{
-     speechSynthesis.cancel();
-     if(!words||state.sound!==2)return;
-     const u=new SpeechSynthesisUtterance(words);u.lang='ja-JP';if(voice)u.voice=voice;u.rate=rate;u.pitch=pitch;u.volume=.88;
+     const u=line.voice=new SpeechSynthesisUtterance(words);
+     u.lang='ja-JP';if(voice)u.voice=voice;
+     u.rate=1;u.pitch=pitch;u.volume=.95;
+     u.onend=u.onerror=line.finish;
+     u.onstart=()=>{if(current!==line)return;clearTimeout(failSafe);started();failSafe=setTimeout(stop,Math.max(5000,words.length*400))};
+     onsetLimit=setTimeout(started,500);
+     failSafe=setTimeout(()=>{if(current===line&&!speechSynthesis.speaking)stop();else if(current===line)failSafe=setTimeout(stop,5000)},3000);
      speechSynthesis.speak(u)
-   }catch{}
+   }catch{line.finish()}
+   return ready
  }
  function tune(notes,step=.08){
    notes.forEach((v,i)=>{note(v,.18,i*step,'square',.12);note(v/2,.25,i*step,'triangle',.32)})
@@ -35,5 +60,5 @@ const AudioBox=(()=>{
  function coin(j=0){note(1380+j*20,.08,0,'sine',.28);note(1890+j*18,.2,.04,'sine',.32);note(380,.075,0,'triangle',.2,140)}
  const click=()=>note(610,.11,0,'square',.12,940);
  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
- return {prime,say,tune,coin,note,click,pick}
+ return {prime,say,idle,stop,speaking:()=>!!current,tune,coin,note,click,pick}
 })();
