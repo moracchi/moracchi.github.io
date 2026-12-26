@@ -25,7 +25,7 @@ const fmt=n=>Math.round(n).toLocaleString('ja-JP');
 const storage='kenchanGO2026-v1';
 let data={},localOnly=false;
 try{data=JSON.parse(localStorage.getItem(storage))||{}}catch{localOnly=true}
-let muted=!!data.muted,run=null,screenId='home',dialogType='',indicator=0,last=0,stamp=0,runId,currentPlayer='けんちゃん',selected=0,lastEvent='',timer,holder=null,holdAt=0;
+let muted=!!data.muted,run=null,screenId='home',dialogType='',last=0,runId,currentPlayer='けんちゃん',selected=0,lastEvent='',timer,holder=null;
 $('name').value=String(data.player||'けんちゃん').slice(0,10);
 function save(){
  try{localStorage.setItem(storage,JSON.stringify(data));localOnly=false}catch{localOnly=true}
@@ -46,7 +46,7 @@ const displayTime=t=>floor(t/60)+':'+String(floor(t%60)).padStart(2,'0')+'.'+flo
 function page(id){
  for(let s of ['home','courses','play'])$(s).hidden=s!==id;
  screenId=id;$('sound').hidden=id==='play';hideModal();
- if(id!=='play'){holder=null;holdAt=0;fx.stop();run=null;$('float').hidden=true}
+ if(id!=='play'){holder=null;fx.stop();run=null;$('float').hidden=true}
 }
 function dialog(kind,title,html,close=true,wide=false){
  $('heading').textContent=title;$('body').innerHTML=html;$('sheet').className=(wide?'wide ':'')+(kind==='arrived'?'arrival':'');
@@ -56,7 +56,7 @@ function hideModal(){$('dialog').hidden=true;dialogType=''}
 function goHome(){fx.click();page('home')}
 function menu(){
  page('courses');fx.click();
- $('cards').innerHTML=lines.map((l,i)=>'<button class="card" data-line="'+i+'" style="--tint:'+l.color+'"><div class="coverpic"><img src="'+l.art+'.webp" alt=""><span class="level">'+l.level+'</span></div><div class="detail"><h3>'+l.name+'</h3><p>'+l.legs.length+'駅停車　'+(l.distance/1000).toFixed(1)+' km</p><small>'+l.stations[0]+' 発 ・ '+l.stations.at(-1)+' 行</small><div class="record">'+icon('cup')+'ベスト<b>'+(board(i).length?fmt(board(i)[0].score)+' 点':'未走行')+'</b></div></div></button>').join('');
+ $('cards').innerHTML=lines.map((l,i)=>'<button class="card" data-line="'+i+'" style="--tint:'+l.color+'"><div class="coverpic"><img src="'+l.art+'.webp" alt=""><span class="level">'+l.level+'</span><span class="highlight">'+['千葉ポートタワー','数字のブロック街','東京スカイツリー'][i]+'</span></div><div class="detail"><h3>'+l.name+'</h3><p>'+l.legs.length+'駅停車　'+(l.distance/1000).toFixed(1)+' km</p><small>'+l.stations[0]+' 発 ・ '+l.stations.at(-1)+' 行</small><div class="record">'+icon('cup')+'ベスト<b>'+(board(i).length?fmt(board(i)[0].score)+' 点':'未走行')+'</b></div></div></button>').join('');
  for(let b of $('cards').children)b.onclick=()=>start(+b.dataset.line)
 }
 $('name').onfocus=e=>e.target.select();$('name').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -64,11 +64,11 @@ $('name').onchange=()=>{data.player=$('name').value.trim().slice(0,10)||'けん�
 $('choose').onclick=menu;document.querySelector('[data-home]').onclick=goHome;
 $('help').onclick=()=>{
  fx.click();
- dialog('help','あそびかた','<p><b>① 好きな路線で出発！</b><br>「出発進行！」で自動加速。手動なら「加速」を長押し。「定速」で今の速さをキープできるよ。</p>'+
+ dialog('help','あそびかた','<p><b>① 好きな路線で出発！</b><br>「加速」を長押しして出発。指を離すと加速が止まり、自然に少しずつ減速するよ。「定速」で今の速さをキープ！ 次の駅も「加速」を押すまでタイムは進まないよ。</p>'+
  '<p><b>② 駅の間でボーナス</b><br>青いゲートを指定速度で通ると300点。踏切の75m手前から、合図に合わせて「警笛」を鳴らすと150点。各区間で1回ずつ挑戦！</p>'+
  '<p><b>③ オレンジの停車位置をねらおう</b><br>黄色の針は今ブレーキをかけたときの予想停止位置。緑の中央で「ブレーキ」を止まるまで長押し！ 5mより前で止まったら「加速」で少しずつ進もう。</p>'+
  '<p><b>④ 早く、ぴったり止めよう</b><br>誤差50cm以内で1,000点、1.5m以内で800点、3m以内で550点、5m以内で300点。早い到着で最大500点。5mを超えると停車・タイムは0点。8m通過で自動停止するよ。</p>'+
- '<p><b>⑤ 全駅の合計で勝負</b><br>1.5m以内が続くと2駅目から75点ずつ、最大300点の連続ボーナス。同じ端末・ブラウザの運転士と路線ごとに競おう。</p><button id="howStart" class="cta playAgain">路線をえらぶ</button>');
+ '<p><b>⑤ 全駅の合計で勝負</b><br>1.5m以内が続くと2駅目から75点ずつ、最大300点の連続ボーナス。同じ端末・ブラウザの運転士と路線ごとに競おう。</p><p class="minor">駅名は実在のものを使用。距離や風景、名所の位置はゲーム用にアレンジしています。</p><button id="howStart" class="cta playAgain">路線をえらぶ</button>');
  $('howStart').onclick=menu
 };
 $('records').onclick=()=>ranking(selected);
@@ -105,7 +105,7 @@ function popup(msg,bad=false){
 }
 function start(i){
  if(!$('splash').hidden)return;
- holder=null;holdAt=0;
+ holder=null;
  $('splash').hidden=false;fx.start();fx.click();selected=i;
  currentPlayer=$('name').value.trim().slice(0,10)||'けんちゃん';data.player=currentPlayer;save();
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -114,14 +114,14 @@ function start(i){
  for(let q of course.stops){
  let d=document.createElement('i');d.style.left=100*q/course.distance+'%';root.append(d)
  }
- $('lineCode').textContent=['KA','MO','YU'][which];$('lineCode').parentElement.style.borderColor=course.color;
+ $('lineCode').parentElement.style.borderColor=course.color;
  adjust();ready()
  }))
 }
 let dashTop=0;
 function adjust(){
  if(screenId!=='play'||!run)return;
- resizeView();dashTop=$('dashboard').getBoundingClientRect().top;
+ resizeView();dashTop=$('dashboard').getBoundingClientRect().top;$('play').style.setProperty('--dash',dashTop+'px');
  let b=document.querySelector('.station').getBoundingClientRect();
  $('lineBar').style.cssText='top:'+(b.bottom+16)+'px;left:'+(b.x+12)+'px;width:'+(b.width-24)+'px';
  if(W<=600)$('lineBar').style.top=($('head').getBoundingClientRect().bottom+16)+'px';
@@ -129,18 +129,14 @@ function adjust(){
  renderGame()
 }
 function ready(){
- run.mode='ready';run.elapsed=0;run.control=0;run.gate=run.horn=null;
+ holder=null;run.mode='ready';run.elapsed=0;run.v=0;setPower(run,0);run.gate=run.horn=null;
  $('ready').hidden=false;$('float').hidden=true;$('goalTag').hidden=true;
- let leg=course.sections[run.index];
- $('firstTip').innerHTML=course.stations[run.index]+' 発　<b>'+course.stations.at(-1)+' 行</b><br>次は '+leg.station+'　'+leg.length+' m ・ 目標 '+leg.goal+' 秒'+(which===0&&!run.index?'<br><small>黄色い針が中央に来たら、ブレーキを長押し！</small>':'');
+ $('firstTip').innerHTML='<b>'+course.stations[run.index]+' 発</b>　'+course.stations.at(-1)+' 行　<span>「加速」を長押しで出発！</span>';
  renderGame()
 }
-function depart(auto=true){
- if(run?.mode!=='ready'||dialogType)return;
- fx.start();fx.cue('go');startLeg(run,auto);$('ready').hidden=true;last=performance.now();
- lastEvent='';syncUI()
+function depart(){
+ fx.start();fx.cue('go');startLeg(run);$('ready').hidden=true;last=performance.now();lastEvent=''
 }
-$('depart').onclick=()=>depart();
 function gameEvent(name,value){
  if(name==='arrive'){arrived(value);return}
  if(name==='short'){fx.vent();popup('あと '+value.toFixed(1)+' m　少し加速！',true);return}
@@ -178,7 +174,7 @@ function distanceText(d){
 }
 function syncUI(){
  let s=course.sections[run.index],left=s.end-run.pos,v=run.v,kmh=round(v*3.6),braking=run.control<0;
- $('stopCount').textContent='次は　'+(run.index+1)+' / '+course.legs.length+' 駅';$('staId').textContent=String(run.index+2).padStart(2,'0');
+ $('stopCount').textContent=course.kana[run.index+1];$('staId').textContent=(run.index+1)+'/'+course.legs.length;
  $('station').textContent=s.station;$('distance').textContent=abs(left)<30?left.toFixed(1):Math.ceil(left);
  $('score').textContent=fmt(run.total+(run.mode==='run'?((run.gate?.ok?300:0)+(run.horn?150:0)):0));
  $('clock').textContent=run.elapsed.toFixed(1);
@@ -200,9 +196,9 @@ function syncUI(){
  $('aidLabel').textContent='制動距離';
  let status=gap<-1.5?'late':abs(gap)<=1.5?'best':'';
  $('brakeAid').className=status;
- $('advice').textContent=run.mode==='ready'?'出発しよう！':abs(gap)<.5?'ぴったり！':gap>40?'黄の針を中央へ':distanceText(gap);
+ $('advice').textContent=run.mode==='ready'?'加速を長押し！':abs(gap)<.5?'ぴったり！':gap>40?'黄の針を中央へ':distanceText(gap);
  if(!braking&&gap<max(.65,v*.2)&&v>0)$('advice').textContent='ブレーキ！';
- task(s,left);
+ task(s,left);showSpot(run);
  if(left<=max(125,distance+60)&&left>0&&run.mode==='run'){
  let pos=projectTarget(s.end),yLimit=dashTop-12;
  let e=$('goalTag');e.hidden=false;e.style.left=clamp(pos?pos[0]:W/2,70,W-70)+'px';e.style.top=clamp(pos?pos[1]:yLimit,H*.39,yLimit)+'px';
@@ -220,7 +216,7 @@ function arrived(v){
  let final=run.index===course.legs.length-1;
  let details=[['target','停車位置',v.delta===0?'ぴったり':v.rating===0?round(abs(v.delta)*100)+' cm '+(v.delta<0?'手前':'通過'):abs(v.delta).toFixed(2)+' m '+(v.delta<0?'手前':'通過'),v.precision],['clock',v.time&&v.seconds<=v.goal?'快速到着！':'到着タイム',v.seconds.toFixed(1)+'秒 / 目標'+v.goal+'秒',v.time],['speed','速度ゲート',v.passing+' km/h',v.speed],['horn','警笛',v.horn?'成功':'見送り',v.horn],['star','連続ボーナス',v.streak+'駅連続',v.combo]];
  dialog('arrived',v.station+'駅　'+(run.index+1)+' / '+course.legs.length,
- '<div class="award"><div class="verdict">'+(v.rating<2?icon('star'):'')+label+(v.rating<2?icon('star'):'')+'</div><div class="big" id="counter">0</div><div class="sum">合計 '+fmt(run.total)+' 点</div></div><div class="breakdown">'+details.map(([ic,a,b,c],j)=>'<div style="animation-delay:'+(.09*j)+'s">'+icon(ic)+a+'<span>'+b+'</span><strong>+'+fmt(c)+'</strong></div>').join('')+'</div><div class="tact"><button class="cta" id="nextLeg">'+icon(final?'cup':'play')+(final?'総合結果を見る':course.stations[run.index+2]+'へ出発')+'</button></div>',false);
+ '<div class="award"><div class="verdict">'+(v.rating<2?icon('star'):'')+label+(v.rating<2?icon('star'):'')+'</div><div class="big" id="counter">0</div><div class="sum">合計 '+fmt(run.total)+' 点</div></div><div class="breakdown">'+details.map(([ic,a,b,c],j)=>'<div style="animation-delay:'+(.09*j)+'s">'+icon(ic)+a+'<span>'+b+'</span><strong>+'+fmt(c)+'</strong></div>').join('')+'</div><div class="tact"><button class="cta" id="nextLeg">'+icon(final?'cup':'play')+(final?'総合結果を見る':course.stations[run.index+2]+'へ進む')+'</button></div>',false);
  animateScore(v.points);
  if(v.time&&v.seconds<=v.goal){
  let chip=document.querySelector('.breakdown').children[1];
@@ -231,7 +227,7 @@ function arrived(v){
  if(final)finishRecord();
  $('nextLeg').onclick=()=>{
  if(final){summary(true);return}
- run.index++;run.pos=course.sections[run.index].start;hideModal();ready();depart()
+ run.index++;run.pos=course.sections[run.index].start;hideModal();ready()
  }
 }
 function animateScore(pts){
@@ -259,7 +255,7 @@ function summary(first){
 }
 function pause(){
  if(dialogType||!run||!['run','ready'].includes(run.mode))return;
- if(holder!==null){setPower(run,0);holder=null}
+ if(holder!==null){setPower(run,0);holder=null;syncUI()}
  fx.stop();
  dialog('paused','一時停止','<p>'+course.name+'　次は '+course.stations[run.index+1]+'駅</p>'+
  '<p>黄色の針が緑の中央に来たら、ブレーキを止まるまで長押し。速度ゲートと警笛の合図でも得点できるよ。</p><div class="tact"><button class="ghost" id="audioToggle">'+icon(muted?'mute':'sound')+(muted?'音を出す':'音を消す')+'</button><button id="resume" class="cta">'+icon('play')+'続ける</button></div><div class="tact"><button id="again">最初から</button><button id="exit">路線選択へ</button></div>');
@@ -277,31 +273,46 @@ function horn(){
  fx.start();fx.horn();ringHorn(run,gameEvent)
 }
 $('whistle').onclick=horn;
+// Integrate up to each physical input so even a very short tap lasts only
+// as long as the finger was down. Neither departure nor release queues power.
+function advance(){
+ let now=performance.now(),dt=clamp((now-last)*.001,0,.45);last=now;
+ while(dt>0&&run?.mode==='run'&&!dialogType){
+ let step=min(dt,1/120);physics(run,step,gameEvent);dt-=step
+ }
+}
 function press(n,id){
  if(dialogType||!run||!['run','ready'].includes(run.mode))return;
- if(run.mode==='ready'){if(n!==1)return;depart(false)}
- fx.start();fx.click();holder=id;holdAt=performance.now();
- setPower(run,n);syncUI()
-}
-function lift(id,cancel=false){
- if(!run||holder!==id)return;
- holder=null;
+ if(run.mode==='ready'){if(n!==1)return;depart()}
+ else advance();
  if(run.mode!=='run')return;
- if(!cancel&&performance.now()-holdAt<160&&run.control===1){
- let token=holdAt;
- setTimeout(()=>{if(run&&run.mode==='run'&&token===holdAt&&!holder&&!run.holdSpeed)setPower(run,0)},230)
- }else setPower(run,0)
+ fx.start();fx.click();holder=id;setPower(run,n);syncUI()
+}
+function lift(id){
+ if(holder!==id||!run)return;
+ advance();holder=null;
+ if(run.mode!=='run')return;
+ setPower(run,0);syncUI()
 }
 for(let [name,val] of [['accel',1],['brake',-1]]){
  let e=$(name);
- e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);press(val,ev.pointerId)};
- e.onpointerup=ev=>lift(ev.pointerId);
- e.onpointercancel=ev=>lift(ev.pointerId,true);
- e.onlostpointercapture=ev=>lift(ev.pointerId,true)
+ e.onpointerdown=ev=>{
+ if(ev.button!==0)return;
+ ev.preventDefault();if(e.setPointerCapture)try{e.setPointerCapture(ev.pointerId)}catch{}
+ press(val,ev.pointerId)
+ };
+ e.onpointermove=ev=>{
+ if(holder!==ev.pointerId)return;
+ const b=e.getBoundingClientRect();
+ if(ev.clientX<b.left-10||ev.clientX>b.right+10||ev.clientY<b.top-10||ev.clientY>b.bottom+10)lift(ev.pointerId)
+ };
+ e.onlostpointercapture=ev=>lift(ev.pointerId)
 }
+for(let type of ['pointerup','pointercancel'])window.addEventListener(type,ev=>lift(ev.pointerId),true);
 $('hold').onclick=()=>{
- if(dialogType||run?.mode!=='run'||!run.v)return;
- holder=null;holdAt=0;const hold=!run.holdSpeed;
+ if(dialogType||run?.mode!=='run')return;
+ advance();if(run.mode!=='run'||!run.v)return;
+ holder=null;const hold=!run.holdSpeed;
  setPower(run,0);run.holdSpeed=hold;fx.click();syncUI()
 };
 document.addEventListener('keydown',e=>{
@@ -325,10 +336,9 @@ for(let i=0;i<=24;i++){
  let tick=document.createElement('i');tick.style.transform='rotate('+(-129+i*258/24)+'deg)';
  if(i%3===0)tick.style.background='#fff';document.querySelector('.ticks').appendChild(tick)
 }
-function frame(t){
+function frame(){
  if(screenId==='play'&&run?.mode==='run'&&!dialogType){
- let dt=clamp((t-last)*.001,0,.45);
- while(dt>0&&run.mode==='run'){let step=min(dt,1/120);physics(run,step,gameEvent);dt-=step}
+ advance();
  if(run.mode==='run'){
  let k=feature(run.pos),d=abs(run.pos-course.sections[run.index].horn);
  if(k==='rail'&&abs(pose(run.pos-2).yaw-pose(run.pos+2).yaw)>.037)k='curve';
@@ -336,6 +346,6 @@ function frame(t){
  renderGame()
  }
  }
- last=t;requestAnimationFrame(frame)
+ requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
