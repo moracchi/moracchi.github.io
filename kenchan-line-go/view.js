@@ -4,7 +4,7 @@
 let course,which=0,scene,carModel,oldChunk,cache=new Map(),viewMode=0,initialized=false,projView;
 const U=10,chunkLength=40;
 function pointOn(d){
- let z=-d/U,leg=course.sections.find(s=>s.end>d)||course.sections.at(-1);
+ let z=-d/U,leg=course.sections.find(s=>s.end>d)||course.sections[course.sections.length-1];
  let f=clamp((d-leg.start)/leg.length),side=course.sections.indexOf(leg)%2?-1:1;
  let a=sin(PI*f)**2,b=sin(2*PI*f),x=side*(which===1?5:3.45)*a*b;
  let alt=which===1?1.05:which===2?.65:.36;
@@ -142,7 +142,7 @@ function background(d){
  for(let s of [-1,1]){
  let far=10+4*rand(),r=3.3+rand()*2.4;
  if(city){
- if(sightClearing(d,s)){
+ if(typeof sightClearing==='function'&&sightClearing(d,s)){
  for(let i=0;i<4;i++)tower(s*(10.7+rand()*2.8),-.95,z-i*1.02,.97+rand()*.46,1+rand()*1.67)
  }else for(let i=0;i<3;i++)tower(s*(7+rand()*3),-.95,z-i*1.8,1.37,rand()*4+1.5)
  }else{
@@ -168,7 +168,7 @@ function background(d){
  let h=city?bed:y-.185;
  for(let sign of [-1,1]){
  let coast=sea&&sign===1;
- let clear=sightClearing(d,sign);
+ let clear=typeof sightClearing==='function'&&sightClearing(d,sign);
  if(coast){
  box(x+1.09,h-.467,z,.51,.66,1.06,'e9cd85');
  if(!clear&&d%160===0){cyl(x+1.36,-1.61,z,.39,1.46+h,'dcc594',10,.34);local(x+1.36,h-.15,z,0,lighthouse,1.09)}
@@ -262,7 +262,7 @@ function buildChunk(i){
  let from=chunkLength*i,to=from+chunkLength;
  return mesh(()=>{
  for(let d=from;d<to;d+=2){track(d);background(d)}
- buildSights(from,to);
+ if(typeof buildSights==='function')buildSights(from,to);
  course.stops.forEach((q,i)=>{if(q>=from&&q<to)platform(q,i)});
  for(let s of course.sections){
  if(s.gate>=from&&s.gate<to)speedGate(s.gate);
@@ -270,23 +270,38 @@ function buildChunk(i){
  }
  })
 }
+// Smaller forward range on tablets. Keep two rear chunks for the chase camera.
+function horizon(){return software?4:tablet?5:7}
+function getChunk(index){
+ if(!cache.has(index))cache.set(index,buildChunk(index));
+ return cache.get(index)
+}
 function prepareScene(d){
  let index=floor(d/chunkLength);
  if(oldChunk===index)return;
- oldChunk=index;scene=[];scene.mid=-(index*4+4);
- for(let j=index-2;j<=index+7;j++){
- if(!cache.has(j))cache.set(j,buildChunk(j));scene.push(cache.get(j))
- }
- for(let [j,m] of cache)if(j<index-2||j>index+9){drop(m);cache.delete(j)}
+ let next=[],end=index+horizon();
+ next.mid=-(index*4+4);
+ for(let j=index-2;j<=end;j++)next.push(getChunk(j));
+ for(let [j,m] of cache)if(j<index-2||j>end+1){drop(m);cache.delete(j)}
+ scene=next;oldChunk=index
 }
-function resetView(i){
+function clearView(){
+ cache.forEach(drop);cache.clear();drop(carModel);carModel=null;scene=null;oldChunk=null
+}
+function resetView(i,defer=false){
+ clearView();
  if(!initialized){initRenderer();initialized=true}
- cache.forEach(drop);cache.clear();oldChunk=null;which=i;course=lines[i];viewMode=0;
- document.getElementById('play').classList.toggle('dusk',i===2);resizeView();prepareScene(0)
+ which=i;course=lines[i];viewMode=0;
+ document.getElementById('play').classList.toggle('dusk',i===2);
+ resizeView();if(!defer)prepareScene(0)
 }
 function resizeView(){
- W=innerWidth;H=innerHeight;dpr=min(devicePixelRatio||1,1.75,Math.sqrt(2140000/(W*H)));
- canvas.width=round(W*dpr);canvas.height=round(H*dpr)
+ W=max(1,innerWidth);H=max(1,innerHeight);
+ const budget=software?(tablet||forceLite?288000:384000):tablet?1050000:2140000;
+ dpr=min(devicePixelRatio||1,1.75,Math.sqrt(budget/(W*H)));
+ const width=max(1,round(W*dpr)),height=max(1,round(H*dpr));
+ if(canvas.width!==width)canvas.width=width;
+ if(canvas.height!==height)canvas.height=height
 }
 function drawView(r){
  prepareScene(r.pos);
@@ -308,8 +323,13 @@ function drawView(r){
  dynamic.push(carModel)
  }
  let v=camera(eye,dir,tilt,-lens,viewMode?.105:-.017);projView=v;
- render(scene,dynamic,v,which===2?1:0,feature(r.pos)==='tunnel'?1:0);
- if(!cache.has(oldChunk+8)&&r.pos%40>17)cache.set(oldChunk+8,buildChunk(oldChunk+8))
+ const paint=()=>render(scene,dynamic,v,which===2?1:0,feature(r.pos)==='tunnel'?1:0);
+ try{paint()}catch(e){
+ if(software)throw e;
+ console.warn('軽量表示に切り替えます',e);
+ useSoftware();resizeView();paint()
+ }
+ if(r.pos%chunkLength>17)getChunk(oldChunk+horizon()+1)
 }
 function projectTarget(d){
  let {at,right,up,fwd,zoom,shift}=projView;

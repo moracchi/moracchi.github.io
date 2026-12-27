@@ -56,7 +56,7 @@ function hideModal(){$('dialog').hidden=true;dialogType=''}
 function goHome(){fx.click();page('home')}
 function menu(){
  page('courses');fx.click();
- $('cards').innerHTML=lines.map((l,i)=>'<button class="card" data-line="'+i+'" style="--tint:'+l.color+'"><div class="coverpic"><img src="'+l.art+'.webp" alt=""><span class="level">'+l.level+'</span><span class="highlight">'+['千葉ポートタワー','数字のブロック街','東京スカイツリー'][i]+'</span></div><div class="detail"><h3>'+l.name+'</h3><p>'+l.legs.length+'駅停車　'+(l.distance/1000).toFixed(1)+' km</p><small>'+l.stations[0]+' 発 ・ '+l.stations.at(-1)+' 行</small><div class="record">'+icon('cup')+'ベスト<b>'+(board(i).length?fmt(board(i)[0].score)+' 点':'未走行')+'</b></div></div></button>').join('');
+ $('cards').innerHTML=lines.map((l,i)=>'<button class="card" data-line="'+i+'" style="--tint:'+l.color+'"><div class="coverpic"><img src="'+l.art+'.webp" alt=""><span class="level">'+l.level+'</span><span class="highlight">'+['千葉ポートタワー','数字のブロック街','東京スカイツリー'][i]+'</span></div><div class="detail"><h3>'+l.name+'</h3><p>'+l.legs.length+'駅停車　'+(l.distance/1000).toFixed(1)+' km</p><small>'+l.stations[0]+' 発 ・ '+l.stations[l.stations.length-1]+' 行</small><div class="record">'+icon('cup')+'ベスト<b>'+(board(i).length?fmt(board(i)[0].score)+' 点':'未走行')+'</b></div></div></button>').join('');
  for(let b of $('cards').children)b.onclick=()=>start(+b.dataset.line)
 }
 $('name').onfocus=e=>e.target.select();$('name').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -103,35 +103,74 @@ function popup(msg,bad=false){
  let el=$('float');el.hidden=true;el.textContent=msg;el.className=bad?'bad':'';void el.offsetWidth;el.hidden=false;
  clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,1720)
 }
-function start(i){
- if(!$('splash').hidden)return;
- holder=null;
- $('splash').hidden=false;fx.start();fx.click();selected=i;
- currentPlayer=$('name').value.trim().slice(0,10)||'けんちゃん';data.player=currentPlayer;save();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
- page('play');run=makeRun(lines[i]);runId=null;lastEvent='';resetView(i);$('play').classList.remove('exterior');$('splash').hidden=true;
+let loading=null;
+function endLoading(){
+ if(loading)clearTimeout(loading.timeout);
+ loading=null;$('splash').hidden=true
+}
+function loadFailure(error){
+ endLoading();
+ console.warn('運転画面を表示できませんでした',error);
+ holder=null;page('courses');
+ // This can also happen on a direct retry from the home-screen leaderboard.
+ if(!$('cards').children.length)menu();
+ dialog('failure','出発できませんでした',
+ '<p>画面の準備がうまくいきませんでした。ほかのタブを閉じて、もう一度お試しください。</p>'+
+ '<div class="tact"><button id="backToMenu">路線をえらぶ</button><button class="cta" id="retryLite">軽量モードで再試行</button></div>');
+ $('backToMenu').onclick=hideModal;
+ $('retryLite').onclick=()=>start(selected,true)
+}
+function start(i,lite=false){
+ if(loading)return;
+ const job={index:-2};
+ loading=job;holder=null;selected=i;run=null;hideModal();
+ const splash=$('splash');splash.textContent='出発準備中…';splash.hidden=false;
+ function step(){
+ if(loading!==job)return;
+ try{
+ if(job.index===-2){
+ page('play');
+ if(lite){initialized=false;useSoftware();initialized=true}
+ resetView(i,true);$('play').classList.remove('exterior')
+ }
+ // Yield between chunks even if Safari has suspended animation callbacks.
+ getChunk(job.index++);
+ if(job.index<=horizon()){
+ splash.textContent='出発準備中… '+Math.floor((job.index+2)*100/(horizon()+3))+'%';
+ setTimeout(step,0);return
+ }
+ run=makeRun(lines[i]);runId=null;lastEvent='';
  let root=$('lineBar');root.querySelectorAll('i').forEach(e=>e.remove());
  for(let q of course.stops){
  let d=document.createElement('i');d.style.left=100*q/course.distance+'%';root.append(d)
  }
  $('lineCode').parentElement.style.borderColor=course.color;
- adjust();ready()
- }))
+ layoutDashboard();ready();endLoading()
+ }catch(e){loadFailure(e)}
+ }
+ try{
+ job.timeout=setTimeout(()=>{if(loading===job)loadFailure(Error('Startup timeout'))},12000);
+ fx.start();fx.click();
+ currentPlayer=$('name').value.trim().slice(0,10)||'けんちゃん';data.player=currentPlayer;save();
+ setTimeout(step,0)
+ }catch(e){loadFailure(e)}
 }
 let dashTop=0;
 function adjust(){
- if(screenId!=='play'||!run)return;
+ if(loading||screenId!=='play'||!run)return;
+ try{layoutDashboard();renderGame()}catch(e){loadFailure(e)}
+}
+function layoutDashboard(){
  resizeView();dashTop=$('dashboard').getBoundingClientRect().top;$('play').style.setProperty('--dash',dashTop+'px');
  let b=document.querySelector('.station').getBoundingClientRect();
  $('lineBar').style.cssText='top:'+(b.bottom+16)+'px;left:'+(b.x+12)+'px;width:'+(b.width-24)+'px';
  if(W<=600)$('lineBar').style.top=($('head').getBoundingClientRect().bottom+16)+'px';
  $('mission').style.top=max($('lineBar').getBoundingClientRect().bottom+17,H*.2)+'px';
- renderGame()
 }
 function ready(){
  holder=null;run.mode='ready';run.elapsed=0;run.v=0;setPower(run,0);run.gate=run.horn=null;
  $('ready').hidden=false;$('float').hidden=true;$('goalTag').hidden=true;
- $('firstTip').innerHTML='<b>'+course.stations[run.index]+' 発</b>　'+course.stations.at(-1)+' 行　<span>「加速」を長押しで出発！</span>';
+ $('firstTip').innerHTML='<b>'+course.stations[run.index]+' 発</b>　'+course.stations[course.stations.length-1]+' 行　<span>「加速」を長押しで出発！</span>';
  renderGame()
 }
 function depart(){
@@ -198,7 +237,7 @@ function syncUI(){
  $('brakeAid').className=status;
  $('advice').textContent=run.mode==='ready'?'加速を長押し！':abs(gap)<.5?'ぴったり！':gap>40?'黄の針を中央へ':distanceText(gap);
  if(!braking&&gap<max(.65,v*.2)&&v>0)$('advice').textContent='ブレーキ！';
- task(s,left);showSpot(run);
+ task(s,left);if(typeof showSpot==='function')showSpot(run);
  if(left<=max(125,distance+60)&&left>0&&run.mode==='run'){
  let pos=projectTarget(s.end),yLimit=dashTop-12;
  let e=$('goalTag');e.hidden=false;e.style.left=clamp(pos?pos[0]:W/2,70,W-70)+'px';e.style.top=clamp(pos?pos[1]:yLimit,H*.39,yLimit)+'px';
@@ -316,7 +355,7 @@ $('hold').onclick=()=>{
  setPower(run,0);run.holdSpeed=hold;fx.click();syncUI()
 };
 document.addEventListener('keydown',e=>{
- if(e.target===$('name')||e.repeat)return;
+ if(loading||e.target===$('name')||e.repeat)return;
  if(e.key==='Escape'){
  if(dialogType&&!$('close').hidden)$('close').click();else if(screenId==='play')pause();else if(screenId==='courses')goHome();
  return
@@ -330,13 +369,22 @@ document.addEventListener('keyup',e=>{if(e.key==='ArrowUp')lift('up');if(e.key==
 window.addEventListener('resize',adjust);
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
-canvas.addEventListener('webglcontextrestored',()=>{initialized=false;resetView(which);adjust()});
+canvas.addEventListener('webglcontextlost',e=>{
+ if(e.target!==canvas||!gpu)return;
+ e.preventDefault();
+ try{
+ if(run&&run.mode==='run')pause();
+ initialized=false;useSoftware();initialized=true;resizeView();
+ if(run&&!loading)renderGame()
+ }catch(error){loadFailure(error)}
+});
 for(let i=0;i<=24;i++){
  let tick=document.createElement('i');tick.style.transform='rotate('+(-129+i*258/24)+'deg)';
  if(i%3===0)tick.style.background='#fff';document.querySelector('.ticks').appendChild(tick)
 }
 function frame(){
+ requestAnimationFrame(frame);
+ try{
  if(screenId==='play'&&run?.mode==='run'&&!dialogType){
  advance();
  if(run.mode==='run'){
@@ -346,6 +394,6 @@ function frame(){
  renderGame()
  }
  }
- requestAnimationFrame(frame)
+ }catch(e){loadFailure(e)}
 }
 requestAnimationFrame(frame)

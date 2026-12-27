@@ -9,7 +9,6 @@ const fx=(()=>{
  }
  function gain(to,value=0){let g=ac.createGain();g.gain.value=value;g.connect(to);return g}
  function start(){
- try{
  if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
  ac=new Audio();ac.resume().catch(()=>{});
@@ -44,7 +43,6 @@ const fx=(()=>{
  if(n==='train'){rollNode=ac.createBufferSource();rollNode.buffer=b;rollNode.loop=true;rollNode.connect(roll);rollNode.start()}
  },()=>{})
  })
- }catch(e){console.warn('音声を準備できませんでした')}
  }
  const ease=(param,val,t=.07)=>param.setTargetAtTime(val,ac.currentTime,t);
  function tone(hz,end,vol,len,at=0,type='sine',to=bus){
@@ -116,5 +114,19 @@ const fx=(()=>{
  }
  tone(830,1420,.14,.204);tone(1750,1540,.07,.26,.103)
  }
- return {start,click,horn,update,stop,mute,vent,cue}
+ // A missing or partly initialized Web Audio graph must never block the game.
+ let disabled=false;
+ function safe(fn){
+ return (...args)=>{
+ if(disabled)return;
+ try{return fn(...args)}catch(e){
+ disabled=true;
+ try{if(ac)ac.close().catch(()=>{})}catch{}
+ console.warn('音声を停止して運転を続けます',e)
+ }
+ }
+ }
+ const api={start,click,horn,update,stop,mute,vent,cue};
+ for(const key of Object.keys(api))api[key]=safe(api[key]);
+ return api
 })();

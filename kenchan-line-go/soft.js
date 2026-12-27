@@ -1,10 +1,11 @@
 "use strict";
 // Z-buffered fallback for browsers that have disabled GPU acceleration.
-// Uses the same triangle meshes, projections and light-space depth as WebGL.
+// Uses the same triangle meshes and camera as WebGL, without a shadow pass.
 function initSoft(){
- let ctx=canvas.getContext('2d',{alpha:true}),scratch=document.createElement('canvas'),sc=scratch.getContext('2d',{alpha:true});
- let w,h,buf,depth,bitmap,pixels,prev,shadow=new Float32Array(1280*1280),shadowing=false;
- let shadowZ=0,eye,R,U,F,zoom,offset,per,viewGrid,shadeTunnel;
+ const ctx=canvas.getContext('2d',{alpha:true});
+ if(!ctx)throw Error('2D canvas unavailable');
+ let w,h,buf,depth,bitmap,pixels;
+ let eye,R,U,F,zoom,offset,per,viewGrid,shadeTunnel;
  let px=new Float32Array(7),py=new Float32Array(7),pz=new Float32Array(7),pr=new Float32Array(7),pg=new Float32Array(7),pb=new Float32Array(7);
  function raster(a,b,c){
  let x0=px[a],x1=px[b],x2=px[c],y0=py[a],y1=py[b],y2=py[c],z0=pz[a],z1=pz[b],z2=pz[c];
@@ -24,7 +25,7 @@ function initSoft(){
  let id=y*w+low,d=z0+dl*(low-x0)+dh*(y-y0),l=dx*(low-x0)+dy*(y-y0),u=ex*(low-x0)+ey*(y-y0);
  for(let x=low;x<=high;x++,id++,d+=dl,l+=dx,u+=ex){
  if(d<depth[id])continue;
- depth[id]=d;if(shadowing)continue;
+ depth[id]=d;
  let r=red+l*lr+u*hr,g=green+l*lg+u*hg,b=blue+l*lb+u*hb;
  if(per){
  let dist=1/d,f=clamp((dist-5)/29);f=f*f*(3-2*f)*.93;
@@ -70,46 +71,17 @@ function initSoft(){
  raster(0,1,2)
  }
  }
- function post(){
- for(let y=0;y<h;y++){
- let b=(offset-y)/zoom;
- for(let x=0,id=y*w;x<w;x++,id++){
- let d=depth[id];if(d===-Infinity)continue;
- let a=(x-w/2)/zoom;
- if(per)d=1/d;
- let wx,wy,wz;
- if(per){
- wx=eye[0]+(a*R[0]+b*U[0]+F[0])*d;wy=eye[1]+(b*U[1]+F[1])*d;wz=eye[2]+(a*R[2]+b*U[2]+F[2])*d
- }else{
- wx=eye[0]+a*R[0]+b*U[0]-F[0]*d;wy=eye[1]+b*U[1]-F[1]*d;wz=eye[2]+a*R[2]+b*U[2]-F[2]*d
- }
- let u=round(640+(wx+.55*wy)*64),v=round(640+(wz-shadowZ-.38*wy)*64);
- let j=id*4;
- if(u>0&&u<1279&&v>0&&v<1279){
- let k=v*1280+u,far=wy+.021;
- let f=((shadow[k]>far)*3+(shadow[k-1]>far)+(shadow[k+1]>far)+(shadow[k-1280]>far)+(shadow[k+1280]>far))/7;
- if(f){pixels[j]*=1-.235*f;pixels[j+1]*=1-.176*f;pixels[j+2]*=1-.112*f}
- }
- }
- }
- }
- let mainDepth;
  drop=()=>{};
  render=(fixed,moving,v,grid=0,fog=0)=>{
  per=v.zoom<0;viewGrid=grid;shadeTunnel=fog;
- if(prev!==fixed&&W>224){
- let tmp=per;per=false;prev=fixed;
- shadowing=true;depth=shadow;depth.fill(-Infinity);w=h=1280;offset=640;shadowZ=fixed.mid;eye=[0,0,shadowZ];R=[1,.55,0];U=[0,.38,-1];F=[0,-1,0];zoom=64;
- fixed.forEach(drawMesh);shadowing=false;per=tmp
- }
- let res=min(canvas.width/W,Math.sqrt((per?384000:2350000)/(W*H)));
- w=round(W*res);h=round(H*res);
+ w=canvas.width;h=canvas.height;
+ let res=w/W;
  if(!bitmap||bitmap.width!==w||bitmap.height!==h){
- scratch.width=w;scratch.height=h;bitmap=sc.createImageData(w,h);pixels=bitmap.data;buf=new Uint32Array(pixels.buffer);mainDepth=new Float32Array(w*h)
+ bitmap=ctx.createImageData(w,h);pixels=bitmap.data;buf=new Uint32Array(pixels.buffer);depth=new Float32Array(w*h)
  }
- buf.fill(0);depth=mainDepth;depth.fill(-Infinity);
+ buf.fill(0);depth.fill(-Infinity);
  eye=v.at;R=v.right;U=v.up;F=v.fwd;zoom=abs(v.zoom)*res;offset=h*(1-v.shift)/2;
- fixed.forEach(drawMesh);moving.forEach(drawMesh);if(W>224)post();
- sc.putImageData(bitmap,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(scratch,0,0,canvas.width,canvas.height)
+ fixed.forEach(drawMesh);moving.forEach(drawMesh);
+ ctx.putImageData(bitmap,0,0)
  }
 }

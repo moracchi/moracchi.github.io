@@ -14,15 +14,22 @@ function rgb(c){
 }
 const shade=(c,k)=>mul(rgb(c),k);
 const zero=[0,0,0],ex=[1,0,0],ey=[0,1,0],ez=[0,0,1];
-let model=[],origin=zero,ax=ex,ay=ey,az=ez;
+let model=new Float32Array(65536),cursor=0,meshOrigin=zero,ax=ex,ay=ey,az=ez;
 function vector(x,y,z){return [ax[0]*x+ay[0]*y+az[0]*z,ax[1]*x+ay[1]*y+az[1]*z,ax[2]*x+ay[2]*y+az[2]*z]}
-const point=(x,y,z)=>add(origin,vector(x,y,z));
+const point=(x,y,z)=>add(meshOrigin,vector(x,y,z));
 function local(x,y,z,angle,fn,size=1,tilt=0){
- let old=[origin,ax,ay,az], a=cos(angle)*size,b=sin(angle)*size,d=sin(tilt),e=cos(tilt);
- [origin,ax,ay,az]=[point(x,y,z),vector(a,0,-b),vector(b*d,size*e,a*d),vector(b*e,-d*size,a*e)];
- fn();[origin,ax,ay,az]=old
+ let old=[meshOrigin,ax,ay,az], a=cos(angle)*size,b=sin(angle)*size,d=sin(tilt),e=cos(tilt);
+ [meshOrigin,ax,ay,az]=[point(x,y,z),vector(a,0,-b),vector(b*d,size*e,a*d),vector(b*e,-d*size,a*e)];
+ try{fn()}finally{[meshOrigin,ax,ay,az]=old}
 }
-function vert(p,c,f=1){model.push(...p,c[0]*f,c[1]*f,c[2]*f)}
+// Reuse a single typed staging buffer instead of growing large JS arrays on each chunk.
+function vert(p,c,f=1){
+ if(cursor+6>model.length){
+ let larger=new Float32Array(model.length*2);larger.set(model);model=larger
+ }
+ model[cursor++]=p[0];model[cursor++]=p[1];model[cursor++]=p[2];
+ model[cursor++]=c[0]*f;model[cursor++]=c[1]*f;model[cursor++]=c[2]*f
+}
 function light(n){
  let sun=max(0,-.46*n[0]+.83*n[1]+.31*n[2]);
  return .775+.086*n[1]+sun*.186+.037*n[0]
@@ -71,15 +78,38 @@ function rounded(x,y,z,w,h,d,r,c){
  face(c,q,ey);face(c,p,[0,-1,0]);
  for(let i=0;i<16;i++){let j=(i+1)%16;face(c,[p[i],p[j],q[j],q[i]],null,[.94,.94,1,1])}
 }
-function mesh(fn){model=[];fn();let m={arr:new Float32Array(model)};model=[];return m}
+function mesh(fn){cursor=0;fn();return {arr:model.slice(0,cursor)}}
 function camera(at,yaw,pitch,zoom,shift=0){
  let right=[cos(yaw),0,-sin(yaw)],up=[-sin(yaw)*sin(pitch),cos(pitch),-cos(yaw)*sin(pitch)],fwd=[-sin(yaw)*cos(pitch),-sin(pitch),-cos(yaw)*cos(pitch)];
  return {at,right,up,fwd,zoom,shift}
 }
-const canvas=document.getElementById('stage'), gl=canvas.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:false});
-let render,drop, W,H,dpr;
+let canvas=document.getElementById('stage'),render,drop=()=>{},W,H,dpr;
+const tablet=typeof navigator!=='undefined'&&(/iPad/.test(navigator.userAgent)||
+ (navigator.maxTouchPoints>1&&(/Mac/.test(navigator.platform)||/Macintosh/.test(navigator.userAgent)||Math.min(innerHeight,innerWidth)>=600)));
+const forceLite=typeof location!=='undefined'&&/[?&]lite=1(?:&|$)/.test(location.search);
+let gpu=null,software=false;
+function useSoftware(){
+ // Canvas context types are exclusive. A WebGL canvas cannot switch to 2D in place.
+ if(gpu){
+ const old=canvas,device=gpu;
+ gpu=null;canvas=old.cloneNode(false);
+ canvas.width=canvas.height=1;
+ old.parentNode.replaceChild(canvas,old);
+ old.width=old.height=1;
+ try{const ext=device.getExtension('WEBGL_lose_context');if(ext)ext.loseContext()}catch{}
+ }
+ software=true;drop=()=>{};render=null;initSoft()
+}
 function initRenderer(){
- if(!gl){initSoft();return}
+ if(!forceLite&&!software){
+ try{
+ gpu=canvas.getContext('webgl',{alpha:true,antialias:!tablet,preserveDrawingBuffer:false});
+ if(gpu){initGL(gpu);return}
+ }catch(e){console.warn('WebGL を開始できませんでした',e)}
+ }
+ useSoftware()
+}
+function initGL(gl){
  const vs=`precision highp float;
  attribute vec3 pos,col;
  varying vec3 tint,wp;
@@ -98,9 +128,14 @@ function initRenderer(){
  }`;
  const fs=`precision highp float;
  varying vec3 tint,wp;varying float dist;
+ #ifndef LIGHT
  uniform sampler2D sm;
+ #endif
  uniform float depthPass,drive,grid,fog,shadowZ,evening;
  void main(){
+ #ifdef LIGHT
+ vec3 c=tint;
+ #else
  if(depthPass>0.5){
  float z=gl_FragCoord.z*255.;
  gl_FragColor=vec4(floor(z)/255.,fract(z),0.,1.);
@@ -115,6 +150,7 @@ function initRenderer(){
  sh+=step(val.x+val.y/255.,z);
  }}
  vec3 c=tint*(1.-sh*vec3(.235,.176,.112)/9.);
+ #endif
  if(drive>.0){
  float t=smoothstep(5.,34.,dist);
  c*=mix(vec3(1.),vec3(1.05,.91,.95),evening);c=mix(c,mix(vec3(.77,.90,1.),vec3(1.,.72,.62),evening),t*.91);
@@ -123,29 +159,35 @@ function initRenderer(){
  gl_FragColor=vec4(c,1.);
  }`;
  function shader(k,s){let a=gl.createShader(k);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a}
- let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);
+ let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,tablet?'#define LIGHT\n'+fs:fs));gl.linkProgram(prog);
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
  gl.useProgram(prog);
  let U={};for(let s of ['eye','rt','up','fw','proj','drive','depthPass','grid','fog','shadowZ','evening'])U[s]=gl.getUniformLocation(prog,s);
  let p=gl.getAttribLocation(prog,'pos'),c=gl.getAttribLocation(prog,'col');gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
- const buffer=gl.createFramebuffer(),sz=min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),tex=gl.createTexture(),rb=gl.createRenderbuffer();
+ // On tablets skip the offscreen shadow pass and the associated depth and color textures.
+ let buffer,sz,tex;
+ if(!tablet){
+ buffer=gl.createFramebuffer();sz=min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+ tex=gl.createTexture();const rb=gl.createRenderbuffer();
+ if(!buffer||!tex||!rb)throw Error('Shadow buffer unavailable');
  gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,sz,sz,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
  for(let k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
  gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
  gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,sz,sz);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete framebuffer');
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
- gl.clearColor(1,1,1,1);gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ }
  function paint(m){
  if(!m)return;
- if(!m.buf){m.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,m.arr,gl.STATIC_DRAW)}
+ if(!m.buf){m.buf=gl.createBuffer();if(!m.buf)throw Error("Geometry buffer unavailable");gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);gl.bufferData(gl.ARRAY_BUFFER,m.arr,gl.STATIC_DRAW)}
  else gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);
  gl.vertexAttribPointer(p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(c,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,m.arr.length/6)
  }
  drop=m=>{if(m&&m.buf){gl.deleteBuffer(m.buf);delete m.buf}};
- let shadowContent=null;
+ let shadowContent=null,uploaded=null;
  render=(fixed,dynamic,view,grid=0,fog=0)=>{
  let {at,right,up,fwd,zoom,shift}=view,persp=zoom<0;
- if(fixed!==shadowContent&&W>224){
+ if(buffer&&fixed!==shadowContent&&W>224){
  gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);gl.viewport(0,0,sz,sz);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniform1f(U.shadowZ,fixed.mid);gl.uniform1f(U.depthPass,1);fixed.forEach(paint);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex);shadowContent=fixed;
@@ -153,6 +195,11 @@ function initRenderer(){
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.depthPass,0);
  gl.uniform3fv(U.eye,at);gl.uniform3fv(U.rt,right);gl.uniform3fv(U.up,up);gl.uniform3fv(U.fw,fwd);
  gl.uniform4f(U.proj,2*abs(zoom)/W,2*abs(zoom)/H,+persp,shift);gl.uniform1f(U.drive,+persp);gl.uniform1f(U.evening,grid);gl.uniform1f(U.fog,fog);
- fixed.forEach(paint);dynamic.forEach(paint)
+ fixed.forEach(paint);dynamic.forEach(paint);
+ // Validate new uploads, not every animation frame.
+ if(uploaded!==fixed){
+ if(gl.isContextLost()||!gl.drawingBufferWidth||!gl.drawingBufferHeight||gl.getError()!==gl.NO_ERROR)throw Error('WebGL draw failed');
+ uploaded=fixed
+ }
  }
 }
