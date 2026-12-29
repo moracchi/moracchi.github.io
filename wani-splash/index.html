@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1eceee">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ワニスプラッシュ！</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="pop.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<svg width="0" height="0" xmlns="http://www.w3.org/2000/svg" style="position:absolute" aria-hidden="true">
+<defs>
+ <linearGradient id="gold" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#fff373"/><stop offset=".5" stop-color="#ffcf19"/><stop offset="1" stop-color="#ff8f11"/></linearGradient>
+ <symbol viewBox="0 0 48 48" id="cup"><path fill="none" stroke="#df7510" stroke-width="5" d="M13 10H5Q4 25 17 24M35 10H43Q44 25 31 24"/><path fill="url(#gold)" stroke="#d26a08" stroke-width="2.4" d="M21 29Q11 26 11 6H37Q37 25 27 29V36H32Q35 36 35 42H13Q13 36 16 36H21Z"/><path fill="#fffbe2" d="m24 9 2.4 5 5.6.8-4 4 .9 5.4-4.9-2.6-4.9 2.6.9-5.4-4-4 5.6-.8Z"/></symbol>
+ <symbol viewBox="0 0 48 48" id="help"><circle cx="24" cy="24" r="21" fill="#0687de"/><circle cx="24" cy="21" r="18" fill="#16bfff"/><path d="M17 17C18 9 33 10 31 18 30 22 24 21 24 27M24 35v.2" stroke="white" stroke-width="5.7" stroke-linecap="round" fill="none"/></symbol>
+ <symbol viewBox="0 0 48 48" id="play"><path d="M10 8Q10 3 16 6L40 20Q46 24 40 28L16 42Q10 45 10 40Z" fill="currentColor"/></symbol>
+ <symbol viewBox="0 0 48 48" id="speaker"><path d="M5 17H13L22 9Q25 6 25 10V38Q25 42 22 39L13 31H5Z" stroke-width="2" stroke-linejoin="round" fill="currentColor" stroke="currentColor"/><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M31 16Q38 24 31 32M37 10Q50 24 37 38"/></g></symbol>
+ <symbol viewBox="0 0 48 48" id="quiet"><path d="M5 17H13L22 9Q25 6 25 10V38Q25 42 22 39L13 31H5Z" fill="currentColor"/><path d="m32 19 10 10m0-10L32 29" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+ <symbol viewBox="0 0 48 48" id="pause"><rect x="11" y="10" width="10" height="28" rx="3" fill="currentColor"/><rect x="27" y="10" width="10" height="28" rx="3" fill="currentColor"/></symbol>
+ <symbol viewBox="0 0 48 48" id="close"><path d="M12 12l24 24M36 12 12 36" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></symbol>
+ <symbol viewBox="0 0 48 48" id="full"><path d="M8 19V9H18M30 9H40V19M40 29V39H30M18 39H8V29" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol viewBox="0 0 48 48" id="less"><path d="M18 9V19H8M40 19H30V9M30 39V29H40M8 29H18V39" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol viewBox="0 0 48 48" id="time"><path d="M19 5h10M24 6v6M35 14l4-4" stroke="#ffb013" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="27" r="16" fill="white" stroke="#ffb013" stroke-width="4"/><path stroke="#004689" fill="none" stroke-width="4" stroke-linecap="round" d="M24 17v10l6 3"/></symbol>
+ <symbol viewBox="0 0 48 48" id="star"><path d="m24 4 6.5 13L45 19 34.5 29 37 43l-13-7-13 7 2.5-14L3 19l14.5-2Z" fill="url(#gold)" stroke="#fff7a1" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+ <symbol viewBox="0 0 48 48" id="home"><path d="m4 23 20-18 20 18H39V42H29V29H19V42H9V23Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+<main id="app" data-screen="title">
+ <div id="bay"></div>
+ <canvas id="sea"></canvas>
+ <canvas id="models"></canvas>
+ <div id="sunset"></div>
+ <section id="title" aria-label="ワニスプラッシュ！">
+  <div class="controls">
+   <button id="start" class="mainBtn"><svg><use href="#play"/></svg>スタート</button>
+   <div class="pair"><button id="how"><svg><use href="#help"/></svg>あそびかた</button><button id="best"><svg><use href="#cup"/></svg>ランキング</button></div>
+  </div>
+ </section>
+ <canvas id="fx" aria-hidden="true"></canvas>
+ <div id="hud" hidden>
+  <div class="score board"><svg><use href="#star"/></svg><div><small>スコア</small><strong id="points">0</strong></div></div>
+  <div class="clock board"><svg><use href="#time"/></svg><div class="bar"><i id="remaining"></i></div><strong id="sec">45</strong></div>
+  <div id="combo"><b id="chain">0</b> コンボ</div>
+  <div id="phase">フィーバー ×2</div>
+ </div>
+ <div id="message" role="status"></div>
+ <div class="corner">
+  <button aria-label="サウンド設定" class="round" id="audio"><svg><use id="soundIcon" href="#speaker"/></svg></button>
+  <button aria-label="全画面表示" class="round" id="zoom" hidden><svg><use id="zoomIcon" href="#full"/></svg></button>
+  <button aria-label="一時停止" class="round" id="hold" hidden><svg><use href="#pause"/></svg></button>
+ </div>
+ <section id="dialog" aria-modal="true" role="dialog" aria-labelledby="heading" hidden>
+  <div class="panel">
+   <h1 id="heading"></h1>
+   <button aria-label="とじる" id="back" class="round"><svg><use href="#close"/></svg></button>
+   <div id="content"></div>
+   <div id="actions"></div>
+  </div>
+ </section>
+</main>
+<script src="three.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body></html>
