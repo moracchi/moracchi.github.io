@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>まいにちおみくじ — 1日1回の運だめし</title>
+  <meta name="description" content="名前を入れて1日1回ひける和モダンなおみくじWebアプリ。和楽器の音と豪華な演出、全100種類のひとこと、過去の履歴＆図鑑つき。" />
+  <meta name="theme-color" content="#c82534" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 共通SVGグラデーション定義（画面切替時も常に有効） -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="woodLeft" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#c98e4b"/>
+        <stop offset="100%" stop-color="#e7ba78"/>
+      </linearGradient>
+      <linearGradient id="woodCenter" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#f7dfb0"/>
+        <stop offset="50%" stop-color="#fff0cc"/>
+        <stop offset="100%" stop-color="#e9c17c"/>
+      </linearGradient>
+      <linearGradient id="woodRight" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#d8a25d"/>
+        <stop offset="100%" stop-color="#ab6e30"/>
+      </linearGradient>
+      <linearGradient id="goldBand" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#b87c19"/>
+        <stop offset="35%" stop-color="#fae191"/>
+        <stop offset="65%" stop-color="#e2a829"/>
+        <stop offset="100%" stop-color="#9e6410"/>
+      </linearGradient>
+      <linearGradient id="shuCap" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#e03645"/>
+        <stop offset="100%" stop-color="#991624"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- 背景＆前面リッチエフェクトキャンバス -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- 超大吉 確定サプライズ演出幕 -->
+  <div id="legendary-curtain" class="legendary-curtain" aria-hidden="true">
+    <div class="legendary-text">✨ まぶしい 黄金のひかり…！ ✨</div>
+  </div>
+
+  <div class="app-shell">
+    <!-- ヘッダー -->
+    <header class="topbar">
+      <button id="brand-home-btn" class="brand-btn" type="button" aria-label="トップへ戻る">
+        <span class="brand-emblem" aria-hidden="true">
+          <!-- ミニ鳥居SVG -->
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+            <path d="M4 9C10 11 22 11 28 9" stroke="#fff7df" stroke-width="3" stroke-linecap="round"/>
+            <path d="M7 14H25" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M11 10V27M21 10V27" stroke="#fff7df" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M16 10V14" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">まいにち おみくじ</span>
+          <span class="brand-sub"><ruby>全<rt>ぜん</rt></ruby>100<ruby>種類<rt>しゅるい</rt></ruby>・1<ruby>日<rt>にち</rt></ruby>1<ruby>回<rt>かい</rt></ruby></span>
+        </span>
+      </button>
+
+      <div class="topbar-controls">
+        <button id="toggle-furigana" class="pill-btn" type="button" aria-pressed="true" title="ふりがな切り替え">
+          <span>あ</span><span>ふりがな</span>
+        </button>
+        <button id="toggle-sound" class="pill-btn" type="button" aria-pressed="true" title="おとのオン・オフ">
+          <span id="sound-icon">🔊</span><span id="sound-label">おとON</span>
+        </button>
+        <button id="open-history-btn" class="pill-btn pill-history" type="button">
+          <span>📜</span>
+          <span><ruby>履歴<rt>りれき</rt></ruby>・<ruby>図鑑<rt>ずかん</rt></ruby></span>
+          <span id="collection-badge" class="count-badge">0/100</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインステージ -->
+    <main class="main-stage">
+
+      <!-- 画面1：参拝・名前入力 -->
+      <section id="screen-home" class="screen" aria-label="おみくじをひく">
+        <div class="date-ribbon">
+          <span class="date-dot" aria-hidden="true"></span>
+          <span id="today-date-label"></span>
+        </div>
+
+        <div class="shrine-visual" aria-hidden="true">
+          <div class="shrine-halo"></div>
+          <div id="home-box-visual" class="box-float" title="おみくじ筒">
+            <!-- 六角おみくじ筒SVG -->
+            <svg width="168" height="196" viewBox="0 0 180 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- のぞく竹棒 -->
+              <rect x="83" y="8" width="14" height="36" rx="5" fill="#f8e3ae" stroke="#9d661a" stroke-width="2"/>
+              <rect x="86.5" y="12" width="7" height="10" rx="2" fill="#d92638"/>
+              <!-- 上蓋（六角） -->
+              <polygon points="44,44 68,32 112,32 136,44 112,56 68,56" fill="url(#shuCap)" stroke="#85131f" stroke-width="2"/>
+              <ellipse cx="90" cy="44" rx="11" ry="4.5" fill="#3a1612"/>
+              <!-- 筒の3面 -->
+              <polygon points="44,44 68,56 68,186 44,174" fill="url(#woodLeft)" stroke="#8f5a24" stroke-width="1.8"/>
+              <polygon points="68,56 112,56 112,186 68,186" fill="url(#woodCenter)" stroke="#8f5a24" stroke-width="1.8"/>
+              <polygon points="112,56 136,44 136,174 112,186" fill="url(#woodRight)" stroke="#8f5a24" stroke-width="1.8"/>
+              <!-- 金の帯（上・下） -->
+              <polygon points="44,58 68,70 112,70 136,58 136,69 112,81 68,81 44,69" fill="url(#goldBand)" stroke="#8a5a12" stroke-width="1.2"/>
+              <polygon points="44,158 68,170 112,170 136,158 136,169 112,181 68,181 44,169" fill="url(#goldBand)" stroke="#8a5a12" stroke-width="1.2"/>
+              <!-- 中央の和紙札 -->
+              <rect x="74" y="88" width="32" height="74" rx="5" fill="#fffdf6" stroke="#c82534" stroke-width="2"/>
+              <rect x="77" y="91" width="26" height="68" rx="3" fill="none" stroke="rgba(201,146,40,0.55)" stroke-width="1"/>
+              <text x="90" y="109" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#c82534">御</text>
+              <text x="90" y="128" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#241b16">神</text>
+              <text x="90" y="147" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#241b16">籤</text>
+              <!-- 朱の飾り紐 -->
+              <circle cx="90" cy="75" r="5" fill="#d92638" stroke="#fae191" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="entry-card">
+          <h1 class="entry-lead"><ruby>名前<rt>なまえ</rt></ruby>を いれて <ruby>今日<rt>きょう</rt></ruby>の <ruby>運勢<rt>うんせい</rt></ruby>を うらなおう</h1>
+
+          <div class="name-input-wrap">
+            <input
+              id="name-input"
+              class="name-input"
+              type="text"
+              maxlength="18"
+              autocomplete="off"
+              placeholder="なまえを いれてね（れい：けんた）"
+              aria-label="なまえ"
+            />
+            <button id="name-clear-btn" class="name-clear-btn" type="button" aria-label="なまえを消す" hidden>×</button>
+          </div>
+
+          <div id="quick-names-wrap" class="quick-names" hidden>
+            <p class="quick-names-label">よく つかう なまえ（タップで えらべるよ）</p>
+            <div id="quick-chips" class="quick-chips"></div>
+          </div>
+
+          <button id="draw-btn" class="primary-draw-btn" type="button" disabled>
+            おみくじを ひく！
+          </button>
+
+          <div id="today-status-note" class="today-status-note"></div>
+
+          <div class="home-foot-meta">
+            <span>🔔 おとを オンにすると <ruby>和楽器<rt>わがっき</rt></ruby>で もりあがるよ</span>
+            <span>📅 1つの なまえで 1<ruby>日<rt>にち</rt></ruby>1<ruby>回<rt>かい</rt></ruby></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 画面2：シャカシャカ抽選＆棒の飛び出し -->
+      <section id="screen-draw" class="screen" hidden aria-label="おみくじを振っています">
+        <div id="draw-stage" class="draw-stage">
+          <div id="draw-name-banner" class="draw-name-banner"></div>
+
+          <div class="shaker-arena">
+            <div id="shaker-aura" class="shaker-aura"></div>
+
+            <!-- 飛び出す竹棒 -->
+            <div id="stick-pop" class="stick-pop" aria-hidden="true">
+              <div class="stick-body">
+                <div class="stick-tip"></div>
+                <div id="stick-num" class="stick-num">第 一番</div>
+              </div>
+            </div>
+
+            <!-- 振られるおみくじ筒 -->
+            <div id="shaker-box-wrap" class="shaker-box-wrap">
+              <svg width="176" height="205" viewBox="0 0 180 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <polygon points="44,44 68,32 112,32 136,44 112,56 68,56" fill="url(#shuCap)" stroke="#85131f" stroke-width="2"/>
+                <ellipse cx="90" cy="44" rx="11" ry="4.5" fill="#3a1612"/>
+                <polygon points="44,44 68,56 68,186 44,174" fill="url(#woodLeft)" stroke="#8f5a24" stroke-width="1.8"/>
+                <polygon points="68,56 112,56 112,186 68,186" fill="url(#woodCenter)" stroke="#8f5a24" stroke-width="1.8"/>
+                <polygon points="112,56 136,44 136,174 112,186" fill="url(#woodRight)" stroke="#8f5a24" stroke-width="1.8"/>
+                <polygon points="44,58 68,70 112,70 136,58 136,69 112,81 68,81 44,69" fill="url(#goldBand)" stroke="#8a5a12" stroke-width="1.2"/>
+                <polygon points="44,158 68,170 112,170 136,158 136,169 112,181 68,181 44,169" fill="url(#goldBand)" stroke="#8a5a12" stroke-width="1.2"/>
+                <rect x="74" y="88" width="32" height="74" rx="5" fill="#fffdf6" stroke="#c82534" stroke-width="2"/>
+                <rect x="77" y="91" width="26" height="68" rx="3" fill="none" stroke="rgba(201,146,40,0.55)" stroke-width="1"/>
+                <text x="90" y="109" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#c82534">御</text>
+                <text x="90" y="128" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#241b16">神</text>
+                <text x="90" y="147" text-anchor="middle" font-family="serif" font-weight="900" font-size="14" fill="#241b16">籤</text>
+                <circle cx="90" cy="75" r="5" fill="#d92638" stroke="#fae191" stroke-width="1.5"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="shake-meter-wrap" aria-hidden="true">
+            <div id="shake-meter-fill" class="shake-meter-fill"></div>
+          </div>
+          <p id="draw-hint" class="draw-hint">シャカシャカ… おみくじを ふっています！</p>
+          <p id="draw-subhint" class="draw-subhint"><ruby>画面<rt>がめん</rt></ruby>をタップすると もっと いきおいよく ふれるよ！</p>
+        </div>
+      </section>
+
+      <!-- 画面3：おみくじ結果 -->
+      <section id="screen-result" class="screen" hidden aria-label="おみくじの結果">
+        <div class="result-wrap">
+          <article id="omikuji-paper" class="omikuji-paper">
+            <div class="paper-meta">
+              <span id="res-number" class="paper-number">第 1番</span>
+              <span id="res-date"></span>
+            </div>
+
+            <p id="res-owner" class="paper-owner"></p>
+
+            <div class="rank-hero">
+              <h2 id="res-rank" class="rank-title"></h2>
+              <div id="res-subtitle" class="rank-subtitle"></div>
+              <div id="hanko-stamp" class="hanko-stamp" aria-hidden="true"></div>
+            </div>
+
+            <div class="paper-divider" aria-hidden="true">✦</div>
+
+            <h3 id="res-headline" class="fortune-headline"></h3>
+            <p id="res-message" class="fortune-message"></p>
+
+            <!-- ラッキーアイテム・ひとこと -->
+            <div class="hitokoto-box">
+              <div id="res-hitokoto-icon" class="hitokoto-icon" aria-hidden="true"></div>
+              <div class="hitokoto-content">
+                <span id="res-hitokoto-tag" class="hitokoto-tag"></span>
+                <p id="res-hitokoto-text" class="hitokoto-text"></p>
+              </div>
+            </div>
+
+            <!-- プチ運勢3項目 -->
+            <div class="sub-fortunes">
+              <div class="sub-item">
+                <div class="sub-label">🌟 <ruby>願<rt>ねが</rt></ruby>いごと</div>
+                <div id="res-sub-wish" class="sub-val"></div>
+              </div>
+              <div class="sub-item">
+                <div class="sub-label">🎯 あそび・<ruby>仕事<rt>しごと</rt></ruby></div>
+                <div id="res-sub-play" class="sub-val"></div>
+              </div>
+              <div class="sub-item">
+                <div class="sub-label">🍀 <ruby>元気<rt>げんき</rt></ruby>・<ruby>健康<rt>けんこう</rt></ruby></div>
+                <div id="res-sub-health" class="sub-val"></div>
+              </div>
+            </div>
+          </article>
+
+          <div class="result-actions">
+            <button id="btn-speak" class="action-btn" type="button">🔊 よみあげる</button>
+            <button id="btn-replay" class="action-btn" type="button">✨ もういちど <ruby>演出<rt>えんしゅつ</rt></ruby></button>
+            <button id="btn-copy" class="action-btn" type="button">📋 けっかを コピー</button>
+            <button id="btn-switch-name" class="action-btn btn-primary-soft" type="button">👤 べつの なまえで ひく</button>
+            <button id="btn-result-history" class="action-btn btn-full" type="button">📜 かこの <ruby>履歴<rt>りれき</rt></ruby>・100<ruby>種類<rt>しゅるい</rt></ruby><ruby>図鑑<rt>ずかん</rt></ruby>を みる</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 履歴＆100種類図鑑モーダル -->
+  <div id="history-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">📜 おみくじ<ruby>帳<rt>ちょう</rt></ruby></h2>
+        <button id="modal-close-btn" class="modal-close" type="button" aria-label="とじる">×</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button id="tab-history" class="tab-btn is-active" type="button" role="tab" aria-selected="true">かこの <ruby>履歴<rt>りれき</rt></ruby></button>
+        <button id="tab-zukan" class="tab-btn" type="button" role="tab" aria-selected="false">100<ruby>種類<rt>しゅるい</rt></ruby> <ruby>図鑑<rt>ずかん</rt></ruby></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- タブ1：履歴 -->
+        <div id="panel-history">
+          <div class="stats-row">
+            <div class="stat-card">
+              <div id="stat-total" class="stat-num">0</div>
+              <div class="stat-label">ひいた かいすう</div>
+            </div>
+            <div class="stat-card">
+              <div id="stat-daikichi" class="stat-num">0</div>
+              <div class="stat-label"><ruby>大吉<rt>だいきち</rt></ruby> いじょう</div>
+            </div>
+            <div class="stat-card">
+              <div id="stat-streak" class="stat-num">0</div>
+              <div class="stat-label">れんぞく にっすう</div>
+            </div>
+          </div>
+
+          <div id="history-name-filters" class="filter-bar"></div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+
+        <!-- タブ2：100種類図鑑 -->
+        <div id="panel-zukan" hidden>
+          <div class="zukan-progress">
+            <div class="zukan-progress-head">
+              <span>あつめた おみくじ</span>
+              <span id="zukan-count-text">0 / 100</span>
+            </div>
+            <div class="zukan-bar">
+              <div id="zukan-bar-fill" class="zukan-bar-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <div id="zukan-rank-filters" class="filter-bar"></div>
+          <div id="zukan-grid" class="zukan-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="modal-foot-note">この ブラウザに じどう<ruby>保存<rt>ほぞん</rt></ruby>されます</span>
+        <button id="clear-history-btn" class="danger-link" type="button">りれきを ぜんぶ けす</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="fortunes.js"></script>
+  <script src="sound.js"></script>
+  <script src="fx.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
