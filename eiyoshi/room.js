@@ -90,6 +90,16 @@ function preload(){
 let pose='idle', x=.50, facing=1, clock=0, events=[], motion=null, night=false;
 let scene='idle', bubblesUntil=0, lastFrame=0, quiet=false, loveCount=0, lastLove=-1e5, lastDrink=-1e5, lastMeal=-1e5;
 let lastLine='', noticeTimer, lastTea=-Infinity;
+let userMuted=false, unlockedOnce=false, pendingRankUp=0;
+
+// Connect voice speaking visual feedback
+if(window.voice){
+  voice.onState(speaking=>{
+    balloon.classList.toggle('speaking',speaking);
+    actor.classList.toggle('speaking',speaking);
+  });
+}
+
 // This browser remembers a single number. No account, streak or overdue care.
 const bondKey='eiyo.bond.v1';
 function recall(){
@@ -106,8 +116,11 @@ const closeness=()=>bond>=36?4:bond>=18?3:bond>=8?2:bond>=3?1:0;
 function connect(kind,points=1,cooldown=18000){
   if(clock-(credited.get(kind)??-Infinity)<cooldown)return;
   credited.set(kind,clock);
+  const prevLevel=closeness();
   bond=Math.min(36,Math.max(bond,recall())+points);
   try{localStorage.setItem(bondKey,String(bond))}catch{}
+  const nextLevel=closeness();
+  if(nextLevel>prevLevel)pendingRankUp=nextLevel;
 }
 window.addEventListener('storage',event=>{
   if(event.key!==bondKey&&event.key!==null)return;
@@ -131,6 +144,12 @@ const hellos=[
   ['待ってた。ちょっと。','隣、取っといたよ。','おかえり、こっち。'],
   ['…やっと来た。','おかえり。くっつこ。','動くのやだ。来て。']
 ];
+const rankUpLines={
+  1:['…きみといるの、悪くないかも。','new_rank_1'],
+  2:['なんか、きみの前だと力ぬけるな。','new_rank_2'],
+  3:['…ねぇ。もっと近くに来ても、いいよ。','new_rank_3'],
+  4:['ずっと一緒にいてくれて、ありがと。…大好きだよ。','new_rank_4']
+};
 function greeting(){
   const level=closeness();
   if(night&&Math.random()<.58){
@@ -205,15 +224,26 @@ function show(name,dir=1){
     if(balloon.classList.contains('saying'))fitBalloon();
   }
 }
-function say(line,ms=3400){
+function say(line,ms=3400,hint){
   if(Array.isArray(line))line=pick(line.filter(v=>v!==lastLine))||line[0];
   if(!line){silence();return}
   balloon.setAttribute('aria-hidden','false');
   words.textContent=lastLine=line;
   balloon.classList.add('saying');
-  fitBalloon();bubblesUntil=clock+ms;
+  fitBalloon();
+  const vDur=window.voice?voice.durationMs(line,hint):0;
+  const effectiveMs=Math.max(ms,vDur?vDur+560:ms);
+  bubblesUntil=clock+effectiveMs;
+  if(window.voice&&radio.isOn()){
+    voice.speak(line,hint);
+  }
 }
-function silence(){balloon.classList.remove('saying');balloon.setAttribute('aria-hidden','true');bubblesUntil=0}
+function silence(stopVoice=false){
+  balloon.classList.remove('saying');
+  balloon.setAttribute('aria-hidden','true');
+  bubblesUntil=0;
+  if(stopVoice&&window.voice)voice.stop();
+}
 function notice(line,ms=2100){
   const box=$('notice');
   clearTimeout(noticeTimer);box.textContent=line;box.classList.add('show');
@@ -247,7 +277,7 @@ function begin(name){
     if(motion.feet)braking={feet:motion.feet,start:clock,end:clock+180};
     show('pivot',motion.dir);
   }
-  events=[];motion=null;asking=false;scene=name;silence();
+  events=[];motion=null;asking=false;scene=name;silence(true);
   rememberAction(name);
   actor.dataset.scene=name;
   $('effects').replaceChildren();
@@ -399,22 +429,35 @@ function travel(target,done){
   const wait=frames.length?Math.max(0,68*scale-(clock-shownAt)):0;
   if(wait>0)after(wait,play);else play();
 }
-// Each line and each sound starts when its drawing actually arrives. A slow
-// load or a long wake-up therefore cannot skip the next action.
+// Each line and each sound starts when its drawing actually arrives.
+// Voice-aware pacing ensures the next spoken line never clips the tail of the current voice!
 function sequence(entries){
-  for(const [,id] of entries)if(typeof id==='string')prepare(id,false);
+  for(const e of entries){
+    if(typeof e[1]==='string')prepare(e[1],false);
+    if(window.voice&&typeof e[2]==='string'&&e[2])voice.prefetch(e[2],e[5]);
+  }
   function next(i){
     if(i>=entries.length)return;
-    const [at,frame,line,duration,fx]=entries[i];
+    const [at,frame,line,duration,fx,hint]=entries[i];
     const play=()=>{
       if(typeof frame==='function'){frame();return}
       travel(frame,()=>{
-        if(line!==undefined)say(typeof line==='function'?line():line,duration);
+        if(line!==undefined)say(typeof line==='function'?line():line,duration,hint);
         if(fx)fx();
         next(i+1);
       });
     };
-    const hold=at-(entries[i-1]?.[0]||0);
+    let hold=at-(entries[i-1]?.[0]||0);
+    // Avoid cutting off an actively playing voice before the next spoken beat or final transition
+    const hasSpokenLine=line!==undefined&&line!=='';
+    const isEnding=typeof frame==='function';
+    if(window.voice&&radio.isOn()&&(hasSpokenLine||isEnding)){
+      const rem=voice.remainingMs();
+      if(rem>0){
+        const pad=hasSpokenLine?150:220;
+        hold=Math.max(hold,rem+pad);
+      }
+    }
     if(hold>0)after(hold,play);else play();
   }
   next(0);
@@ -448,10 +491,34 @@ function doze(){
   for(let i=0;i<3;i++)mote('z',-23+i*4.2,25+i*3.6,4.8+i*1.2,night?'#ffd68c':'#695144',i*540,2800,3);
   after(4020,doze);
 }
+function celebrateRankUp(lv){
+  const entry=rankUpLines[lv];
+  if(!entry){rest(3500);return}
+  const [text,vid]=entry;
+  begin('talk');
+  sequence([
+    [0,'soft'],
+    [380,'blush',text,3200,()=>{radio.fx('rankup');popHearts(lv>=3);},vid],
+    [3600,lv>=3?'wave':'soft'],
+    [4700,()=>rest(4100)]
+  ]);
+}
 function rest(ms,line){
+  if(pendingRankUp&&!line){
+    const lv=pendingRankUp;
+    pendingRankUp=0;
+    after(320,()=>celebrateRankUp(lv));
+    return;
+  }
   begin('idle');
   travel('idle',()=>{
     if(line)say(line,Math.min(ms-250,4200));
+    if(pendingRankUp){
+      const lv=pendingRankUp;
+      pendingRankUp=0;
+      after(Math.max(2200,window.voice?voice.remainingMs()+500:2200),()=>celebrateRankUp(lv));
+      return;
+    }
     after(ms*random(.84,1.36),advance);
   });
 }
@@ -466,6 +533,7 @@ function receiveHeart(){
   received=true;
 }
 function care(key){
+  ensureAudioOn();
   const invited=asking;
   const finishingHair=scene==='hair'&&pose==='pat', eyeContact=scene==='gaze'&&['look','soft'].includes(pose);
   const drunk=clock-lastDrink<25000, full=clock-lastMeal<24000;
@@ -500,26 +568,29 @@ function care(key){
         ()=>mote('heart',0,40,7.8,'',0,2080,4)]]
     ][level];
     sequence([
-      [0,eyeContact||level>=3?'soft':'surprise',first,770,()=>{receiveHeart();radio.fx('talk')}],
-      [780,'shy',second,1490,()=>{connect('heart',2,16000);popHearts()}],
-      [2340,'blush',third,1720+level*315,()=>{popHearts(level>=2);radio.fx('heart')}],
-      ...settle,[settle[1][0]+2300,()=>rest(4150)]
+      [0,eyeContact||level>=3?'soft':'surprise',first,920,()=>{receiveHeart();radio.fx('talk')}],
+      [1050,'shy',second,1650,()=>{connect('heart',2,16000);popHearts()}],
+      [2700,'blush',third,1850+level*315,()=>{popHearts(level>=2);radio.fx('heart')}],
+      ...settle,[settle[1][0]+2400,()=>rest(4150)]
     ]);
   }else if(key==='food'){
     sequence([
-      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':closeness()>=2?['半分こ、する？','好きなの覚えてた？']:['いただきます。','…しゃけ？','わ、好きなやつ。'],1450,()=>{received=true;radio.fx('rice')}],
-      [1570,'bite','ぱくっ。',730,()=>{lastMeal=clock;connect('meal',2,24000);radio.fx('snack')}],
-      [2420,'chew','もぐもぐ…',2150,shine],
-      [3950,'lastBite',''],[4660,'thanks',['おいし。','ごちそうさま。','…しあわせ。'],2300,()=>radio.fx('spark')],
-      [7020,'idle',''],[8370,()=>clock-lastTea>40000&&Math.random()<.72?teaTime(true):rest(3900,'…お腹いっぱい。')]
+      [0,'rice',full?'別腹、あるよ。':drunk?'しめのおにぎり！':closeness()>=2?['半分こ、する？','好きなの覚えてた？','きみが握ってくれたの？']:['いただきます。','…しゃけ？','わ、好きなやつ。','わ、梅おにぎりだ。'],1550,()=>{received=true;radio.fx('rice')}],
+      [1650,'bite','ぱくっ。',850,()=>{lastMeal=clock;connect('meal',2,24000);radio.fx('snack')}],
+      [2550,'chew','もぐもぐ…',2150,shine],
+      [4100,'lastBite',''],[4800,'thanks',['おいし。','ごちそうさま。','…しあわせ。'],2300,()=>radio.fx('spark')],
+      [7150,'idle',''],[8450,()=>clock-lastTea>40000&&Math.random()<.72?teaTime(true):rest(3900,['…お腹いっぱい。','エネルギー、ほきゅう完了。'])]
     ]);
   }else{
+    const tipsyLines=closeness()>=2
+      ?['よってないってぇ。','なんか、ふわふわ。','…ほっぺ、あつい。','栄養士だって、飲みたい夜はあるのぉ…','えへへ、きみの顔、ちかい…']
+      :['よってないってぇ。','なんか、ふわふわ。','…ほっぺ、あつい。','栄養士だって、飲みたい夜はあるのぉ…'];
     sequence([
-      [0,'cheers',drunk?'もう、ほろほろ…':['おつかれさま〜','かんぱ〜い。'],1620,()=>{received=true;radio.fx('toast');shine()}],
-      [1730,'sip','ごく、ごく…',1800,()=>{lastDrink=clock}],
-      [3630,'empty',''],[4120,'tipsy',['ぷはぁ〜。','…しみるぅ。'],2200,()=>{mote('♪',-17,32,7,'#ee9360',0,2600,-3);radio.fx('spark')}],
-      [6200,'tipsy',['よってないってぇ。','なんか、ふわふわ。','…ほっぺ、あつい。'],3250,()=>{mote('♬',-20,34,6,'#ed7f77',0,2100,-2);mote('♪',-16,38,5,'#d78839',800,2700,4)}],
-      [10100,'yawn','ふぁ…',1200],[11600,()=>nap(true)]
+      [0,'cheers',drunk?'もう、ほろほろ…':['おつかれさま〜','かんぱ〜い。','休肝日は、またあした…'],1750,()=>{received=true;radio.fx('toast');shine()}],
+      [1850,'sip','ごく、ごく…',1800,()=>{lastDrink=clock}],
+      [3750,'empty',''],[4250,'tipsy',['ぷはぁ〜。','…しみるぅ。'],2200,()=>{mote('♪',-17,32,7,'#ee9360',0,2600,-3);radio.fx('spark')}],
+      [6400,'tipsy',tipsyLines,3350,()=>{mote('♬',-20,34,6,'#ed7f77',0,2100,-2);mote('♪',-16,38,5,'#d78839',800,2700,4)}],
+      [10350,'yawn','ふぁ…',1350],[11900,()=>nap(true)]
     ]);
   }
 }
@@ -633,7 +704,7 @@ function walk(target,called=false){
   begin('walk');
   if(Math.abs(dist)<.035){rest(4100,called?'ここでいい？':'');return}
   for(const id of walking)prepare(id);
-  if(called&&['sit','idle','blink'].includes(pose))say('よいしょ…',490);
+  if(called&&['sit','idle','blink'].includes(pose))say('よいしょ…',650);
   travel(dir===1?'pivot':'pivot-R',()=>{
     silence();
     const deadline=clock+1450;
@@ -672,38 +743,38 @@ function gaze(){
   const pause=Math.round(random(730,1140)+level*225);
   sequence([
     [0,'peek'],[540,'look'],
-    [pause,smiles?'soft':'hide',Math.random()<.6?'':smiles?'…ふふ。':'…見てないし。',1800],
+    [pause,smiles?'soft':'hide',Math.random()<.5?'':smiles?'…ふふ。':'…見てないし。',1800],
     [pause+1370,smiles&&level>=3?'wave':smiles?'look':'peek'],
     [pause+2630,()=>rest(3200)]
   ]);
 }
 function bangs(){
   begin('bangs');
-  sequence([[0,'temple'],[455,'comb'],[1060,'tuck',Math.random()<.4?'前髪、のびた。':'',1950],
+  sequence([[0,'temple'],[455,'comb'],[1060,'tuck',Math.random()<.5?'前髪、のびた。':'',1950],
     [1920,'temple'],[2260,()=>rest(3000)]]);
 }
 function rubEyes(){
   begin('rub');
   sequence([[0,'sleepy'],[540,'rub'],[870,'rubMore'],[1190,'rub'],[1550,'rubMore'],
-    [2040,'sleepy',Math.random()<.52?['…ねむ。','目、しぱしぱ。']:'',1620],[2670,'blink'],[3160,()=>rest(3700)]]);
+    [2040,'sleepy',Math.random()<.6?['…ねむ。','目、しぱしぱ。']:'',1620],[2670,'blink'],[3160,()=>rest(3700)]]);
 }
 function shoulders(){
   begin('shoulders');
   sequence([[0,'shoulder'],[660,'shrug'],[1370,'exhale'],[2030,'shoulder'],
-    [2410,'shrug'],[3060,'exhale',Math.random()<.58?['ふぅ…。','肩、こった。']:'',1860],
+    [2410,'shrug'],[3060,'exhale',Math.random()<.65?['ふぅ…。','肩、こった。']:'',1860],
     [3930,'shoulder'],[4360,()=>rest(3500)]]);
 }
 function sulk(){
   begin('pout');
-  sequence([[0,'look'],[500,'pout',Math.random()<.5?['…むぅ。','べつに。']:'',1650],
+  sequence([[0,'look'],[500,'pout',Math.random()<.6?['…むぅ。','べつに。']:'',1650],
     [2310,'blink'],[2580,()=>rest(3100)]]);
 }
 function mishap(){
   begin('oops');
   sequence([[0,'roll'],[570,'phoneLow'],[1650,'phoneUp',['…あと１本。','寝る前に、ね。'],1720],
-    [4010,'bonk','あぅっ。',780,()=>radio.fx('tap')],
-    [4840,'ouch',closeness()>=2?['…なでて。','笑ったでしょ。']:['…いった。','今の、見た？'],2480],
-    [7680,'roll',''],[9200,'side'],[10800,()=>rest(4100)]]);
+    [4010,'bonk','あぅっ。',880,()=>radio.fx('tap')],
+    [4950,'ouch',closeness()>=2?['…なでて。','笑ったでしょ。']:['…いった。','今の、見た？'],2480],
+    [7780,'roll',''],[9200,'side'],[10800,()=>rest(4100)]]);
 }
 function phone(){
   begin('phone');
@@ -744,23 +815,24 @@ function glasses(byTap=false){
   sequence([
     [0,'slipped',byTap?'…ずれてる？':'あれ…',1320],
     [1370,'bridge','',0,()=>radio.fx('tap')],
-    [1980,'adjust',byTap?'…ありがと。':'見えた。',1460,()=>{if(byTap)connect('glasses')}],
+    [1980,'adjust',byTap?'…ありがと。':'見えた。',1460,()=>{if(byTap)connect('glasses')},byTap?'glasses':undefined],
     [3600,()=>rest(2850)]
   ]);
 }
 function teaTime(afterMeal=false){
   begin('tea');lastTea=clock;
+  const startTea=afterMeal?'食後のお茶〜。':night?'あったまろ。':closeness()>=2?['お茶にしよ。','ひと休み。','きみのぶんも、いれたよ。']:['お茶にしよ。','ひと休み。'];
   sequence([
-    [0,'cup',afterMeal?'食後のお茶〜。':night?'あったまろ。':['お茶にしよ。','ひと休み。'],2200],
+    [0,'cup',startTea,2200],
     [2550,'tea',''],
-    [4100,'warm',['はぁ〜…','…ほっとする。','おいし。'],2040],
-    [6580,'cup',''],[7980,'tea'],[9160,'warm',undefined,0,()=>mote('♪',-16,29,5.3,'#dc9554',0,1850,-3)],
-    [11040,()=>rest(2850)]
+    [4100,'warm',['はぁ〜…','…ほっとする。','おいし。','ふぅ…、からだに染みる。'],2200],
+    [6680,'cup',''],[8080,'tea'],[9260,'warm',undefined,0,()=>mote('♪',-16,29,5.3,'#dc9554',0,1850,-3)],
+    [11140,()=>rest(2850)]
   ]);
 }
 function stretch(){
   begin('stretch');
-  sequence([[0,'stand'],[430,'stretch','ん〜〜っ。',1600],[1960,'lean'],[3520,'stretch'],[4280,'stand'],[4950,()=>rest(3200)]]);
+  sequence([[0,'stand'],[430,'stretch','ん〜〜っ。',1650],[1960,'lean'],[3520,'stretch'],[4280,'stand'],[4950,()=>rest(3200)]]);
 }
 function lounge(){
   begin('roll');
@@ -782,9 +854,9 @@ function nap(tipsy=false){
   sequence([
     [0,'pillow',tipsy?'…もう、むりぃ。':['あと５分だけ…','冬眠したい…','ちょっと寝る。'],2900],
     [3100,'sleep','',0,doze],
-    ...(Math.random()<.72?[[mumble,'murmur',sleepLine,1980],[mumble+840,'dream'],[mumble+2400,'sleep','']]:[]),
-    [wakeAt,'pillow'],[wakeAt+1080,'yawn','ふあぁ…',1500],
-    [wakeAt+2980,()=>rest(4300)]
+    ...(Math.random()<.80?[[mumble,'murmur',sleepLine,2100],[mumble+920,'dream'],[mumble+2500,'sleep','']]:[]),
+    [wakeAt,'pillow'],[wakeAt+1080,'yawn','ふあぁ…',1700],
+    [wakeAt+3050,()=>rest(4300)]
   ]);
 }
 function stroll(){
@@ -854,6 +926,7 @@ function advance(){
   else rest(3800);
 }
 function chat(){
+  ensureAudioOn();
   radio.fx('talk');
   if(scene==='walk'||scene==='stretch'||(scene==='idle'&&!atRest())){
     say(scene==='walk'?'てくてく…':scene==='stretch'?'ん〜っ。':'よいしょ。',1100);return;
@@ -864,8 +937,8 @@ function chat(){
     connect('gaze',2);
     begin('talk');
     sequence(familiar?
-      [[0,'soft','…気づいた？',1270],[1550,'wave','こっち、おいで。',1960],[3890,()=>rest(3400)]]:
-      [[0,'hide','…見てた？',1780],[2100,'peek',''],[2800,()=>rest(3400)]]);
+      [[0,'soft','…気づいた？',1350],[1650,'wave','こっち、おいで。',2050],[4000,()=>rest(3400)]]:
+      [[0,'hide','…見てた？',1800],[2150,'peek',''],[2850,()=>rest(3400)]]);
     return;
   }
   if(scene==='hair'){
@@ -880,7 +953,7 @@ function chat(){
   if(scene==='nap'&&(sleeping(pose)||pose==='pillow')){
     begin('nap');
     if(sleeping(pose)){
-      sequence([[0,'murmur',sleepLine,1910],[910,'dream'],[2280,'sleep','',0,doze],[11500,()=>rest(4800,'…おはよ。')]]);
+      sequence([[0,'murmur',sleepLine,2050],[980,'dream'],[2400,'sleep','',0,doze],[11500,()=>rest(4800,'…おはよ。')]]);
     }else{
       sequence([[0,'pillow','…あと５分。',2500],[2700,'sleep','',0,doze],[12800,()=>rest(4800,'…おはよ。')]]);
     }
@@ -905,17 +978,17 @@ function chat(){
   connect('chat');
   begin('talk');
   const answers=[
-    ['さあね…','…なんか用？','ぼーっとしてた。'],
-    ['きみも休めば？','そこ、座る？','今日もおつかれ。'],
-    ['もうちょい、こっち。','休憩、付き合うよ。','今日も会えたね。'],
-    ['きみの隣、眠くなる。','くっついて、いい？','今日も隣がいい。'],
-    ['…ひざ、貸して。','今日はもう、なんもせん。','…甘えていい？']
+    ['さあね…','…なんか用？','ぼーっとしてた。','ちゃんと、ごはん食べた？','水分、とってる？'],
+    ['きみも休めば？','そこ、座る？','今日もおつかれ。','野菜も、ちょっとは食べてね。','今日も、よくがんばったね。'],
+    ['もうちょい、こっち。','休憩、付き合うよ。','今日も会えたね。','献立、考えるのつかれたぁ…','きみといると、ほっとする。'],
+    ['きみの隣、眠くなる。','くっついて、いい？','今日も隣がいい。','きみのために、なんか作ろっか。','…もう少しだけ、そばにいて。'],
+    ['…ひざ、貸して。','今日はもう、なんもせん。','…甘えていい？','栄養バランスより、今はきみ。','ずっと、ここにいていいよ。']
   ];
   const response=['pout','peek','soft','soft','wave'][level];
-  sequence([[0,'look',level>=3?'ん〜？':'ん？',820],
-    [965,response,answers[level],3050],
-    ...(level>=3?[[2670,level===4?'soft':'shy']]:[]),
-    [4290,()=>rest(3200)]]);
+  sequence([[0,'look',level>=3?'ん〜？':'ん？',880],
+    [1020,response,answers[level],3150],
+    ...(level>=3?[[2850,level===4?'soft':'shy']]:[]),
+    [4450,()=>rest(3200)]]);
 }
 function syncClock(){
   if(document.hidden||prefs.open){lastFrame=0;return}
@@ -934,7 +1007,7 @@ function tick(){
   if(braking)settleFeet();
   while(events.length&&events[0].when<=clock){events.shift().fn()}
   if(motion)move();
-  if(bubblesUntil&&clock>=bubblesUntil)silence();
+  if(bubblesUntil&&clock>=bubblesUntil&&!(window.voice&&voice.isSpeaking()))silence();
   // Display-rate timing for movement, quiet timers for long holds.
   const remaining=(events[0]?.when??clock+110)-clock;
   if(motion||braking||remaining<145)frameId=requestAnimationFrame(tick);
@@ -946,8 +1019,43 @@ function updateClock(){
   if(!document.hidden&&!prefs.open)frameId=requestAnimationFrame(tick);
 }
 document.addEventListener('visibilitychange',updateClock);
+
+const setAudio=on=>{
+  setToggle('audio',on,['声と音楽を出す','声と音楽を消す']);
+  const hint=$('audioHint');
+  if(hint&&(on||userMuted))hint.classList.add('hide');
+};
+function ensureAudioOn(){
+  if(userMuted||radio.isOn())return;
+  unlockedOnce=true;
+  radio.enable().then(on=>setAudio(on)).catch(()=>{});
+}
+document.addEventListener('audiointerrupted',()=>setAudio(false));
+$('audio').addEventListener('click',async()=>{
+  try{
+    const nextOn=await radio.toggle();
+    userMuted=!nextOn;
+    setAudio(nextOn);
+    if(nextOn&&!unlockedOnce){
+      unlockedOnce=true;
+      if(atRest()){
+        const lv=closeness();
+        const [line,vid]=lv>=4
+          ?['きみのそばで、声だせるのうれしいな。','new_audio_2']
+          :lv>=2?['ん、やっとお話しできるね。','new_audio_1']
+          :['あ、声、きこえる？','new_audio_0'];
+        begin('talk');
+        sequence([[0,'look'],[220,'soft',line,2800,null,vid],[3100,()=>rest(3400)]]);
+      }
+    }
+  }catch{
+    setAudio(false);notice('この端末では音を再生できません');
+  }
+});
+
 $('floor').addEventListener('click',e=>{
   if(!room.clientWidth||!room.clientHeight)return;
+  ensureAudioOn();
   const edge=margin(),target=clamp(e.clientX/room.clientWidth,edge,1-edge);
   const ring=document.createElement('div');ring.className='ring';ring.style.left=target*100+'%';ring.style.top='var(--seat)';
   room.append(ring);setTimeout(()=>ring.remove(),770);
@@ -957,6 +1065,7 @@ $('floor').addEventListener('click',e=>{
 // Keep the usual talk action for all other taps and keyboard activation.
 function atRest(){return (scene==='idle'||scene==='talk')&&['idle','sit','blink','surprise','peek','look','soft','wave','pout'].includes(pose)}
 function touchPet(e){
+  ensureAudioOn();
   if(e.detail&&atRest()){
     const b=sprite.getBoundingClientRect();
     const u=(e.clientX-b.left)/b.width, v=(e.clientY-b.top)/b.height;
@@ -968,13 +1077,14 @@ function touchPet(e){
 $('pet').addEventListener('click',touchPet);
 for(const key of actionKeys)$(key).addEventListener('click',()=>care(key));
 $('time').addEventListener('click',()=>{
+  ensureAudioOn();
   setNight(!night);settings.night=night;radio.fx(night?'moon':'sun');
-  if(scene==='idle')say(night?'もう夜かぁ。':'まぶし…',2600);
-});
-const setAudio=on=>setToggle('audio',on,['音を出す','音を消す']);
-document.addEventListener('audiointerrupted',()=>setAudio(false));
-$('audio').addEventListener('click',async()=>{
-  try{setAudio(await radio.toggle())}catch{setAudio(false);notice('この端末では音を再生できません')}
+  if(scene==='idle'){
+    const line=night
+      ?['もう夜かぁ。','ランプ、あったかいね。']
+      :closeness()>=2?['まぶし…','おはよ…、まだ眠い。','おはよ。今日もいい日にしよ。']:['まぶし…','おはよ…、まだ眠い。'];
+    say(line,2700);
+  }
 });
 function watch(on){
   cancelHold();
@@ -1001,9 +1111,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&quiet){watch(false);return}
   if(quiet||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!atRest())return;
   switch(e.key.toLowerCase()){
-    case 'h':retie(true);break;
-    case 'g':glasses(true);break;
-    case 't':teaTime();break;
+    case 'h':ensureAudioOn();retie(true);break;
+    case 'g':ensureAudioOn();glasses(true);break;
+    case 't':ensureAudioOn();teaTime();break;
   }
 });
 window.addEventListener('resize',()=>{
@@ -1037,8 +1147,17 @@ function arrive(){
   }
   frameId=requestAnimationFrame(tick);
 }
-// A long press keeps settings out of the normal room controls.
+
+// Settings modal (accessible via right-top button OR classic 5s logo long-press)
 const logo=$('logo'),prefs=$('prefs');
+function openSettings(){
+  if(quiet||document.hidden||prefs.open)return;
+  renderBond();
+  syncSoundUI();
+  confirmMode(false);
+  prefs.showModal();
+  updateClock();
+}
 let hold=null;
 function cancelHold(){
   if(!hold)return;
@@ -1051,13 +1170,10 @@ function startHold(id,x,y){
   logo.classList.add('holding');
   hold={id,x,y,timer:setTimeout(()=>{
     cancelHold();
-    if(quiet||document.hidden||prefs.open)return;
-    renderBond();
-    confirmMode(false);
-    prefs.showModal();
-    updateClock();
+    openSettings();
   },5000)};
 }
+$('openPrefs').addEventListener('click',openSettings);
 logo.addEventListener('contextmenu',e=>e.preventDefault());
 logo.addEventListener('pointerdown',e=>{
   if(e.button!==0||!e.isPrimary)return;
@@ -1083,21 +1199,58 @@ window.addEventListener('blur',cancelHold);
 window.addEventListener('pagehide',cancelHold);
 document.addEventListener('visibilitychange',cancelHold);
 
+function syncSoundUI(){
+  const vols=radio.getVolumes();
+  const vPct=Math.round(vols.voice*100), bPct=Math.round(vols.bgm*100);
+  $('voiceVol').value=String(vPct);$('voiceVolVal').textContent=vPct+'%';
+  $('bgmVol').value=String(bPct);$('bgmVolVal').textContent=bPct+'%';
+}
+$('voiceVol').addEventListener('input',e=>{
+  const pct=Number(e.target.value);
+  $('voiceVolVal').textContent=pct+'%';
+  radio.setVoiceVolume(pct/100);
+});
+$('bgmVol').addEventListener('input',e=>{
+  const pct=Number(e.target.value);
+  $('bgmVolVal').textContent=pct+'%';
+  radio.setBgmVolume(pct/100);
+});
+$('sampleGrid').addEventListener('click',async e=>{
+  const btn=e.target.closest('button[data-sample]');
+  if(!btn||!window.voice)return;
+  userMuted=false;unlockedOnce=true;
+  const ok=await voice.preview(btn.dataset.sample);
+  if(ok)setAudio(true);
+});
+
 function renderBond(){
   $('points').textContent=String(bond);
   $('bondFill').style.width=bond/36*100+'%';
-  $('relationship').textContent=['そっけない','少し打ち解ける','親しくなる','甘え始める','好感度MAX'][closeness()];
+  const lv=closeness();
+  $('relationship').textContent=['そっけない','少し打ち解ける','親しくなる','甘え始める','好感度MAX'][lv];
+  document.querySelectorAll('.levelPick button').forEach((btn,i)=>{
+    btn.classList.toggle('active',i===lv);
+  });
 }
+document.querySelector('.levelPick').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-bond]');
+  if(!btn)return;
+  bond=Number(btn.dataset.bond);
+  pendingRankUp=0;
+  try{localStorage.setItem(bondKey,String(bond))}catch{}
+  renderBond();
+});
 function confirmMode(confirming){
   $('prefsHome').hidden=confirming;
   $('confirmReset').hidden=!confirming;
   $('resetError').hidden=true;
-  $('prefsTitle').textContent=confirming?'好感度をリセットしますか？':'ひみつの設定';
+  $('prefsTitle').textContent=confirming?'好感度をリセットしますか？':'お部屋・音声の設定';
   prefs.scrollTop=0;
   if(prefs.open)$(confirming?'cancelReset':'askReset').focus();
 }
 function clearBondState(){
   bond=0;
+  pendingRankUp=0;
   credited.clear();
   nextCompany=clock+65000;nextInvite=clock+42000;
   lastLove=-Infinity;loveCount=0;

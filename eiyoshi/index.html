@@ -11,11 +11,12 @@
   <link rel="apple-touch-icon" sizes="180x180" href="art/pony-180.png">
   <link rel="preload" as="image" href="art/morning.webp">
   <link rel="preload" as="image" href="art/idle.gif">
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script src="./sound.js?v=5" defer></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script src="./sound.js?v=7" defer></script>
+  <script src="./voice.js?v=1" defer></script>
   <link rel="preload" href="art/untie.webp" as="image">
   <link rel="preload" href="art/loose.webp" as="image">
-  <script src="./room.js?v=7" defer></script>
+  <script src="./room.js?v=8" defer></script>
 </head>
 <body>
 <main id="room" aria-label="えいよーしのお部屋">
@@ -57,18 +58,24 @@
         <path d="M25 1Q27 23 48 25Q27 28 25 49Q22 27 2 25Q23 22 25 1" />
       </svg>
     </div>
-    <div id="balloon" class="saying" aria-live="polite" aria-atomic="true"><span id="words">ん〜、ねむい…</span></div>
+    <div id="balloon" class="saying" aria-live="polite" aria-atomic="true">
+      <span id="words">ん〜、ねむい…</span>
+      <span class="voiceWave" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
     <div id="effects" aria-hidden="true"></div>
   </div>
   <h1 class="interface"><button id="logo" type="button" aria-haspopup="dialog" aria-controls="prefs" aria-description="5秒間長押しで設定を開きます"><img src="art/title.webp" width="900" height="266" alt="えいよーし"></button></h1>
   <section id="tools" class="interface" aria-label="お部屋の設定">
-    <button type="button" id="audio" aria-label="音を出す" title="音を出す" aria-pressed="false">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M5 11.8h4.2l6.3-5.2c.8-.7 1.9-.1 1.9.9v17c0 1-1.2 1.6-2 1L9 20.2H5c-1.1 0-1.8-.6-1.8-1.8v-4.8q0-1.8 1.8-1.8Z" fill="currentColor" stroke-width="1.3"/>
-        <path class="off" d="m22.2 12.7 6.2 6.6m-6.2 0 6.2-6.6"/>
-        <path class="on" d="M21.6 11.6c2.2 2 2.4 6.5 0 8.8m4-12.9c5 4.4 5 12.5.1 17"/>
-      </svg>
-    </button>
+    <div class="audioWrap">
+      <button type="button" id="audio" aria-label="声と音楽を出す" title="声と音楽を出す" aria-pressed="false">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M5 11.8h4.2l6.3-5.2c.8-.7 1.9-.1 1.9.9v17c0 1-1.2 1.6-2 1L9 20.2H5c-1.1 0-1.8-.6-1.8-1.8v-4.8q0-1.8 1.8-1.8Z" fill="currentColor" stroke-width="1.3"/>
+          <path class="off" d="m22.2 12.7 6.2 6.6m-6.2 0 6.2-6.6"/>
+          <path class="on" d="M21.6 11.6c2.2 2 2.4 6.5 0 8.8m4-12.9c5 4.4 5 12.5.1 17"/>
+        </svg>
+      </button>
+      <div id="audioHint" role="note">♪ タップで声ON</div>
+    </div>
     <button type="button" id="time" aria-label="夜にする" title="夜にする" aria-pressed="false">
       <svg class="off" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M14 4c-5.2.8-10 5.2-10 12 0 6.7 5 12 12 12 6.3 0 10.8-4.2 12-10.1C18.7 22 10 13.4 14 4Z" fill="#ffc958" stroke-width="2.25"/>
@@ -77,6 +84,14 @@
       <svg class="on" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="7" fill="#ffbd43"/>
         <path d="M16 1.8V5m0 22v3.2M1.8 16H5m22 0h3.2M6 6l2.2 2.2m15.6 15.6L26 26M6 26l2.2-2.2M23.8 8.2 26 6"/>
+      </svg>
+    </button>
+    <button id="openPrefs" type="button" aria-haspopup="dialog" aria-controls="prefs" aria-label="音声・好感度設定" title="音声・好感度設定">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M6 10h20M6 16h20M6 22h20" stroke-width="2.5"/>
+        <circle cx="12" cy="10" r="2.7" fill="#fffdf4"/>
+        <circle cx="21" cy="16" r="2.7" fill="#fffdf4"/>
+        <circle cx="15" cy="22" r="2.7" fill="#fffdf4"/>
       </svg>
     </button>
     <button id="watch" type="button" aria-label="ボタンを隠して眺める" title="ボタンを隠して眺める">
@@ -90,27 +105,59 @@
     <button type="button" id="drink"><img src="art/beer.webp" alt=""><span>おさけ</span></button>
     <button type="button" id="love"><img src="art/heart.webp" alt=""><span>ハート</span></button>
   </section>
+  <div id="credit" class="interface" aria-label="音声クレジット">VOICEVOX:もち子(cv 明日葉よもぎ)</div>
   <button type="button" id="restore" hidden aria-label="ボタンを表示する"></button>
   <div id="notice" role="status"></div>
 </main>
 <dialog id="prefs" aria-labelledby="prefsTitle">
   <header>
-    <h2 id="prefsTitle">ひみつの設定</h2>
+    <h2 id="prefsTitle">お部屋・音声の設定</h2>
     <button type="button" id="closePrefs" aria-label="閉じる" autofocus>×</button>
   </header>
   <div id="prefsHome">
+    <div class="soundCard">
+      <div class="sliderRow">
+        <label for="voiceVol">えいよーしの声</label>
+        <input id="voiceVol" type="range" min="0" max="100" value="100">
+        <span id="voiceVolVal">100%</span>
+      </div>
+      <div class="sliderRow">
+        <label for="bgmVol">オルゴールBGM</label>
+        <input id="bgmVol" type="range" min="0" max="100" value="62">
+        <span id="bgmVolVal">62%</span>
+      </div>
+      <div class="sampleHead">感情ボイス試聴</div>
+      <div class="sampleGrid" id="sampleGrid">
+        <button type="button" data-sample="hello_0_1">眠い</button>
+        <button type="button" data-sample="heart_0_b3">ツン</button>
+        <button type="button" data-sample="food_suki">ごはん</button>
+        <button type="button" data-sample="drink_yotte">ほろ酔い</button>
+        <button type="button" data-sample="oops_nadete">甘え泣き</button>
+        <button type="button" data-sample="heart_4_c1">デレ</button>
+        <button type="button" data-sample="slp_4_1">寝言</button>
+        <button type="button" data-sample="new_drink_eiyo">栄養士</button>
+      </div>
+    </div>
     <div class="bondCard">
       <img src="art/heart.webp" alt="">
       <div class="bondDetails">
         <div class="bondLine"><strong>好感度</strong><span><b id="points">0</b> / 36</span></div>
         <div class="bondTrack" aria-hidden="true"><div id="bondFill"></div></div>
         <div id="relationship"></div>
+        <div class="levelPick" aria-label="好感度段階を試す">
+          <button type="button" data-bond="0">Lv0</button>
+          <button type="button" data-bond="3">Lv1</button>
+          <button type="button" data-bond="8">Lv2</button>
+          <button type="button" data-bond="18">Lv3</button>
+          <button type="button" data-bond="36">MAX</button>
+        </div>
       </div>
     </div>
     <div class="prefsActions">
       <button type="button" id="refreshRoom">再読み込み</button>
       <button type="button" id="askReset">好感度をリセット</button>
     </div>
+    <p class="prefsCredit">音声：VOICEVOX:もち子(cv 明日葉よもぎ) ／ 全261ボイス収録</p>
   </div>
   <div id="confirmReset" hidden>
     <p id="resetText">このブラウザの「えいよーし」の好感度だけを0に戻します。元には戻せません。</p>
