@@ -70,7 +70,6 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
   border-radius:36px 42px 36px 44px / 34px 38px 34px 36px;
   transform:translateY(8%) rotate(-4deg) scale(.8);opacity:0;transform-origin:5% 90%;
   transition:opacity .25s,transform .28s,box-shadow .25s;filter:drop-shadow(0 .45vh .1vh #83421438);pointer-events:none;
-  display:flex;align-items:center;justify-content:center;gap:.38em;
 }
 #balloon::before,#balloon::after{
   content:"";position:absolute;bottom:-.54em;left:13%;height:.97em;width:1em;
@@ -85,13 +84,14 @@ img{display:block;pointer-events:none;-webkit-user-drag:none}
 #balloon.flip::after{right:calc(13% + clamp(3px,.56vh,5px))}
 .low #balloon{bottom:calc(var(--size) + 1.8 * var(--unit));left:calc(-3 * var(--unit))}
 .low #balloon.flip{right:calc(5 * var(--unit));left:auto}
+/* 吹き出しの余白に重ねて置く。文字の折り返しや大きさは変えない */
 .voiceWave{
-  display:inline-flex;align-items:flex-end;gap:2.5px;height:.78em;width:0;overflow:hidden;opacity:0;
-  transition:width .2s ease,opacity .2s ease;margin-left:0;flex-shrink:0;
+  position:absolute;right:.3em;top:50%;transform:translateY(-50%);
+  display:flex;align-items:flex-end;gap:.09em;height:.62em;opacity:0;transition:opacity .2s ease;
 }
-#balloon.speaking .voiceWave{width:.75em;opacity:.9}
+#balloon.speaking .voiceWave{opacity:.9}
 .voiceWave i{
-  display:block;width:2.5px;border-radius:3px;background:#e48763;height:35%;
+  display:block;width:.11em;border-radius:3px;background:#e48763;height:35%;
   animation:voiceBar .62s ease-in-out infinite alternate;
 }
 .voiceWave i:nth-child(2){animation-delay:.18s;background:#ea7474}
@@ -247,7 +247,7 @@ h1 img{width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){
   #sprite{transition:none}
   .details{display:none}
-  #room #actor #pet{animation:none}
+  #room #actor #pet,.voiceWave i,#audioHint{animation:none}
 }
 
 #prefs{

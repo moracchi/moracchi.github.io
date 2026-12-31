@@ -194,10 +194,10 @@ const radio = (() => {
   return {
     toggle,
     enable: () => setEnabled(true),
-    disable: () => setEnabled(false),
     fx,
     duck,
     isOn: () => on,
+    isRunning: () => on && ctx?.state === 'running',
     night: v => { nighttime = v; applyBusTargets(0.35); },
     context: () => { if (on) ensureGraph(); return ctx; },
     voiceBus: () => { if (on) ensureGraph(); return voiceBus; },

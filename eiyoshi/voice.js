@@ -1,294 +1,214 @@
-// Dedicated VOICEVOX voice playback engine for "Eiyoshi" (VOICEVOX: Mochiko-san).
-const voice = (() => {
-  let manifest = null;
-  let loadPromise = null;
-  const rawCache = new Map();
-  const decodedCache = new Map();
-  const inflight = new Map();
-  let active = null; // { source, gain, htmlAudio, token, endAt }
-  let playToken = 0;
-  let listeners = [];
-  let speaking = false;
-  let currentEndClock = 0;
-
+// VOICEVOX（もち子さん）の音声再生。
+// セリフの文字列から音声ファイルを引き、Web Audio で鳴らす。
+// 使えない環境では <audio> で鳴らす。
+window.voice = (() => {
   const MAX_CACHE = 96;
+  const MANIFEST_URL = './voices/manifest.json';
+  // 最初のひとことが遅れないよう、起動直後に読んでおく声
+  const WARM_IDS = [
+    'new_audio_0', 'new_audio_1', 'new_audio_2',
+    'hello_0_1', 'hello_1_1', 'hello_2_1', 'hello_3_2', 'hello_4_1',
+    'chat_n1', 'chat_n2', 'food_itadaki', 'food_suki', 'food_paku',
+    'drink_kanpai', 'drink_otsu1', 'heart_0_a', 'heart_1_a', 'heart_2_a',
+    'heart_3_a', 'heart_4_a', 'walk_yoisho1', 'time_night', 'time_day'
+  ];
 
-  function trimCache(map) {
-    while (map.size > MAX_CACHE) {
-      const firstKey = map.keys().next().value;
-      map.delete(firstKey);
-    }
-  }
+  let manifest = null, manifestLoading = null;
+  const rawCache = new Map(), decodedCache = new Map(), inflight = new Map();
+  const listeners = [];
 
-  function emit(isSpeaking, meta = null) {
-    speaking = isSpeaking;
-    for (const fn of listeners) {
-      try { fn(isSpeaking, meta); } catch {}
-    }
-  }
+  let active = null;    // 今鳴っている音 { source, gain, ctx } または { htmlAudio }
+  let token = 0;        // 再生の依頼番号。古い依頼は番号が合わず、鳴らずに終わる
+  let endAt = 0;        // 声が終わる予定時刻（読み込み待ちの間も入る）。0 = 声なし
+  let speaking = false;
 
-  function onState(fn) {
-    listeners.push(fn);
+  // ---- 音声データの取得 ----
+  function remember(map, key, value) {
+    map.set(key, value);
+    while (map.size > MAX_CACHE) map.delete(map.keys().next().value);
   }
 
   function loadManifest() {
-    if (loadPromise) return loadPromise;
-    loadPromise = fetch('./voices/manifest.json')
+    manifestLoading ??= fetch(MANIFEST_URL)
       .then(r => {
         if (!r.ok) throw new Error('manifest load failed');
         return r.json();
       })
       .then(data => {
         manifest = data;
-        // Pre-fetch common starter clips quietly so the very first tap has zero lag
-        const warmIds = [
-          'new_audio_0', 'new_audio_1', 'new_audio_2',
-          'hello_0_1', 'hello_1_1', 'hello_2_1', 'hello_3_2', 'hello_4_1',
-          'chat_n1', 'chat_n2', 'food_itadaki', 'food_suki', 'food_paku',
-          'drink_kanpai', 'drink_otsu1', 'heart_0_a', 'heart_1_a', 'heart_2_a',
-          'heart_3_a', 'heart_4_a', 'walk_yoisho1', 'time_night', 'time_day'
-        ];
-        setTimeout(() => warmIds.forEach(id => prefetchId(id)), 250);
-        return data;
+        setTimeout(() => WARM_IDS.forEach(fetchRaw), 250);
       })
-      .catch(() => null);
-    return loadPromise;
+      // 失敗を覚え込まず、次に話すときにもう一度読む
+      .catch(() => { manifestLoading = null; });
+    return manifestLoading;
   }
 
-  function resolveId(text, hint) {
+  // hint は音声ID、または同じ文字列を読み分けるための場面名
+  function find(text, hint) {
     if (!manifest) return null;
-    if (hint && manifest.files[hint]) return hint;
-    if (hint && text) {
-      const ctxId = manifest.byContext[hint + '::' + text];
-      if (ctxId) return ctxId;
-    }
-    if (text && manifest.byText[text]) return manifest.byText[text];
-    return null;
-  }
-
-  function info(text, hint) {
-    const id = resolveId(text, hint);
-    if (!id || !manifest) return null;
-    return { id, ...manifest.files[id] };
-  }
-
-  function durationMs(text, hint) {
-    const meta = info(text, hint);
-    return meta ? Math.round(meta.dur * 1000) : 0;
+    const { files, byContext, byText } = manifest;
+    const id = files[hint] ? hint : byContext[hint + '::' + text] || byText[text];
+    return files[id] ? { id, ...files[id] } : null;
   }
 
   async function fetchRaw(id) {
-    if (!manifest || !manifest.files[id]) return null;
+    const file = manifest?.files[id]?.file;
+    if (!file) return null;
     if (rawCache.has(id)) return rawCache.get(id);
-    if (inflight.has(id)) return inflight.get(id);
-    const url = './' + manifest.files[id].file;
-    const p = fetch(url)
-      .then(r => {
-        if (!r.ok) throw new Error('voice fetch failed: ' + id);
-        return r.arrayBuffer();
-      })
-      .then(buf => {
-        rawCache.set(id, buf);
-        trimCache(rawCache);
-        inflight.delete(id);
-        return buf;
-      })
-      .catch(() => {
-        inflight.delete(id);
-        return null;
-      });
-    inflight.set(id, p);
-    return p;
+    if (!inflight.has(id)) {
+      inflight.set(id, fetch('./' + file)
+        .then(r => {
+          if (!r.ok) throw new Error('voice fetch failed: ' + id);
+          return r.arrayBuffer();
+        })
+        .then(buf => { remember(rawCache, id, buf); return buf; })
+        .catch(() => null)
+        .finally(() => inflight.delete(id)));
+    }
+    return inflight.get(id);
   }
 
-  function prefetchId(id) {
-    if (!manifest || !manifest.files[id]) return;
-    fetchRaw(id);
-  }
-
-  function prefetch(text, hint) {
-    const id = resolveId(text, hint);
-    if (id) prefetchId(id);
-  }
-
-  async function decodeForCtx(id, ctx) {
+  async function decode(id, ctx) {
     const cached = decodedCache.get(id);
-    if (cached && cached.ctx === ctx) return cached.buffer;
+    if (cached?.ctx === ctx) return cached.buffer;
     const raw = await fetchRaw(id);
     if (!raw) return null;
-    // slice(0) because decodeAudioData detaches the ArrayBuffer
+    // decodeAudioData は渡したデータを空にするので、写しを渡す
     const buffer = await ctx.decodeAudioData(raw.slice(0));
-    decodedCache.set(id, { ctx, buffer });
-    trimCache(decodedCache);
+    remember(decodedCache, id, { ctx, buffer });
     return buffer;
   }
 
-  function stop(fadeSec = 0.065) {
-    playToken++;
-    currentEndClock = 0;
-    const cur = active;
-    active = null;
-    if (cur) {
-      if (cur.source && cur.gain && cur.ctx) {
-        try {
-          const now = cur.ctx.currentTime;
-          cur.gain.gain.cancelScheduledValues(now);
-          cur.gain.gain.setValueAtTime(cur.gain.gain.value, now);
-          cur.gain.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
-          cur.source.onended = null;
-          cur.source.stop(now + fadeSec + 0.02);
-        } catch {}
-      }
-      if (cur.htmlAudio) {
-        try {
-          cur.htmlAudio.onended = null;
-          cur.htmlAudio.pause();
-        } catch {}
-      }
-    }
-    if (speaking) {
-      radio.duck(false);
-      emit(false, null);
+  // ---- 再生の状態 ----
+  function setSpeaking(value) {
+    if (speaking === value) return;
+    speaking = value;
+    radio.duck(value);
+    for (const fn of listeners) {
+      try { fn(value); } catch {}
     }
   }
 
-  async function playById(id, meta) {
-    if (!radio.isOn() || document.hidden) return false;
-    const vols = radio.getVolumes();
-    if (vols.voice <= 0.005) return false;
-
-    const token = ++playToken;
-    // Fade out any previous voice smoothly without resetting playToken
-    if (active) {
-      const prev = active;
-      active = null;
-      if (prev.source && prev.gain && prev.ctx) {
-        try {
-          const now = prev.ctx.currentTime;
-          prev.gain.gain.cancelScheduledValues(now);
-          prev.gain.gain.setValueAtTime(prev.gain.gain.value, now);
-          prev.gain.gain.linearRampToValueAtTime(0.0001, now + 0.06);
-          prev.source.onended = null;
-          prev.source.stop(now + 0.08);
-        } catch {}
+  // 鳴っている音だけを消す（話している状態は変えない）
+  function release(fadeSec) {
+    const old = active;
+    active = null;
+    if (!old) return;
+    try {
+      if (old.htmlAudio) {
+        old.htmlAudio.onended = old.htmlAudio.onerror = null;
+        old.htmlAudio.pause();
+        return;
       }
-      if (prev.htmlAudio) {
-        try { prev.htmlAudio.onended = null; prev.htmlAudio.pause(); } catch {}
-      }
-    }
+      const now = old.ctx.currentTime, level = old.gain.gain;
+      level.cancelScheduledValues(now);
+      level.setValueAtTime(level.value, now);
+      level.linearRampToValueAtTime(0.0001, now + fadeSec);
+      old.source.onended = null;
+      old.source.stop(now + fadeSec + 0.02);
+    } catch {}
+  }
 
-    const ctx = radio.context();
-    const bus = radio.voiceBus();
+  // 声が終わった・鳴らせなかったときは必ずここを通り、BGMと吹き出しを元に戻す
+  function finish() {
+    active = null;
+    endAt = 0;
+    setSpeaking(false);
+  }
+
+  function stop(fadeSec = 0.065) {
+    token++;
+    release(fadeSec);
+    finish();
+  }
+
+  function started(handle, ms) {
+    active = handle;
+    endAt = performance.now() + ms;
+    setSpeaking(true);
+  }
+
+  const audible = () => radio.isOn() && !document.hidden && radio.getVolumes().voice > 0.005;
+
+  async function play(meta, request) {
+    const current = () => request === token && audible();
+    const giveUp = () => {
+      if (request === token) finish();
+      return false;
+    };
+    release(0.06);
+
+    const ctx = radio.context(), bus = radio.voiceBus();
     if (ctx && bus) {
       try {
-        if (ctx.state === 'suspended') await ctx.resume();
-        const buffer = await decodeForCtx(id, ctx);
-        if (!buffer || token !== playToken || !radio.isOn() || document.hidden) return false;
+        if (ctx.state !== 'running') await ctx.resume();
+        const buffer = await decode(meta.id, ctx);
+        if (!buffer || !current()) return giveUp();
 
-        const source = ctx.createBufferSource();
+        const source = ctx.createBufferSource(), gain = ctx.createGain();
+        const now = ctx.currentTime, handle = { source, gain, ctx };
         source.buffer = buffer;
-        const gain = ctx.createGain();
-        const now = ctx.currentTime;
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(1.0, now + 0.012);
+        gain.gain.linearRampToValueAtTime(1, now + 0.012);
         source.connect(gain);
         gain.connect(bus);
-
-        currentEndClock = performance.now() + buffer.duration * 1000;
-        const handle = { source, gain, ctx, token };
-        active = handle;
-        radio.duck(true);
-        emit(true, meta);
-
-        source.onended = () => {
-          if (active === handle) {
-            active = null;
-            currentEndClock = 0;
-            radio.duck(false);
-            emit(false, null);
-          }
-        };
+        source.onended = () => { if (active === handle) finish(); };
         source.start(now);
+        started(handle, buffer.duration * 1000);
         return true;
       } catch {
-        // Fallback to HTMLAudioElement below
+        // 下の <audio> で鳴らす
       }
     }
 
-    if (token !== playToken || !radio.isOn() || document.hidden) return false;
+    if (!current()) return giveUp();
+    const audio = new Audio('./' + meta.file), handle = { htmlAudio: audio };
+    audio.volume = radio.getVolumes().voice;
+    audio.onended = audio.onerror = () => { if (active === handle) finish(); };
+    started(handle, meta.dur * 1000);
     try {
-      const audio = new Audio('./' + meta.file);
-      audio.volume = Math.min(1, Math.max(0, vols.voice));
-      const handle = { htmlAudio: audio, token };
-      active = handle;
-      currentEndClock = performance.now() + (meta.dur || 1.5) * 1000;
-      radio.duck(true);
-      emit(true, meta);
-      audio.onended = audio.onerror = () => {
-        if (active === handle) {
-          active = null;
-          currentEndClock = 0;
-          radio.duck(false);
-          emit(false, null);
-        }
-      };
       await audio.play();
       return true;
     } catch {
-      if (active?.token === token) {
-        active = null;
-        currentEndClock = 0;
-        radio.duck(false);
-        emit(false, null);
-      }
-      return false;
+      return giveUp();
     }
   }
 
+  // ---- 外から使う機能 ----
   async function speak(text, hint) {
-    if (!radio.isOn() || document.hidden) return false;
-    const preMeta = info(text, hint);
-    if (preMeta) {
-      currentEndClock = performance.now() + (preMeta.dur || 1.2) * 1000 + 80;
+    if (!audible()) return false;
+    const request = ++token;
+    if (!manifest) {
+      await loadManifest();
+      if (request !== token) return false;
     }
-    if (!manifest) await loadManifest();
-    const meta = preMeta || info(text, hint);
+    const meta = find(text, hint);
     if (!meta) {
-      currentEndClock = 0;
+      stop();
       return false;
     }
-    return playById(meta.id, meta);
+    // 読み込みを待つ間も「話し中」と数え、次のセリフが割り込まないようにする
+    endAt = performance.now() + meta.dur * 1000 + 80;
+    return play(meta, request);
   }
 
   async function preview(id) {
-    if (!manifest) await loadManifest();
-    if (!manifest || !manifest.files[id]) return false;
+    if (radio.getVolumes().voice <= 0.005) return false;
     if (!radio.isOn()) {
       try { await radio.enable(); } catch { return false; }
     }
-    return playById(id, { id, ...manifest.files[id] });
-  }
-
-  function remainingMs() {
-    if (!active || !currentEndClock) return 0;
-    return Math.max(0, currentEndClock - performance.now());
+    return speak('', id);
   }
 
   loadManifest();
-  window.voice = {
-    load: loadManifest,
-    resolveId,
-    info,
-    durationMs,
-    prefetch,
-    prefetchId,
+  return {
     speak,
     preview,
     stop,
-    onState,
+    prefetch: (text, hint) => { const meta = find(text, hint); if (meta) fetchRaw(meta.id); },
+    durationMs: (text, hint) => Math.round((find(text, hint)?.dur || 0) * 1000),
+    remainingMs: () => Math.max(0, endAt - performance.now()),
     isSpeaking: () => speaking,
-    remainingMs,
-    credit: () => manifest?.credit || 'VOICEVOX:もち子(cv 明日葉よもぎ)',
+    onState: fn => { listeners.push(fn); },
   };
-  return window.voice;
 })();
